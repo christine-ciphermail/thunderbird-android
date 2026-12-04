@@ -1,7 +1,8 @@
 package com.ciphermail.smime.api.util;
 
 import android.content.Intent;
-import android.os.AsyncTask;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 
 import com.ciphermail.smime.api.ISmimeService;
@@ -10,6 +11,8 @@ import com.ciphermail.smime.api.SmimeError;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -28,6 +31,13 @@ import java.util.concurrent.atomic.AtomicInteger;
  *   });
  */
 public class SmimeApi {
+
+    /**
+     * Runs the asynchronous API calls one at a time, like the AsyncTask this replaces.
+     */
+    private static final Executor ASYNC_EXECUTOR = Executors.newSingleThreadExecutor();
+
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
     // -------------------------------------------------------------------------
     // Service binding intent action — used to bind to CipherMail's service
@@ -168,23 +178,17 @@ public class SmimeApi {
      * @param data         Request Intent with action and extras.
      * @param inputStream  Source bytes (the MIME message to process), or null.
      * @param outputStream Destination for processed bytes, or null.
-     * @param callback     Called on the calling thread with the result Intent.
+     * @param callback     Called on the main thread with the result Intent.
      */
     public void executeApiAsync(final Intent data,
                                 final InputStream inputStream,
                                 final OutputStream outputStream,
                                 final SmimeCallback callback) {
-        new AsyncTask<Void, Void, Intent>() {
-            @Override
-            protected Intent doInBackground(Void... params) {
-                return executeApi(data, inputStream, outputStream);
-            }
+        ASYNC_EXECUTOR.execute(() -> {
+            final Intent result = executeApi(data, inputStream, outputStream);
 
-            @Override
-            protected void onPostExecute(Intent result) {
-                callback.onReturn(result);
-            }
-        }.execute();
+            MAIN_HANDLER.post(() -> callback.onReturn(result));
+        });
     }
 
     /**

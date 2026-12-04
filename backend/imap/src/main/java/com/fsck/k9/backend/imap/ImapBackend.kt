@@ -13,24 +13,31 @@ import com.fsck.k9.mail.power.PowerManager
 import com.fsck.k9.mail.store.imap.IdleRefreshManager
 import com.fsck.k9.mail.store.imap.ImapStore
 import com.fsck.k9.mail.transport.smtp.SmtpTransport
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.mail.folder.api.FolderPathDelimiter
 
 class ImapBackend(
-    private val accountName: String,
+    private val accountId: String,
     backendStorage: BackendStorage,
     internal val imapStore: ImapStore,
     private val powerManager: PowerManager,
     private val idleRefreshManager: IdleRefreshManager,
     private val pushConfigProvider: ImapPushConfigProvider,
     private val smtpTransport: SmtpTransport,
+    private val logger: Logger,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : Backend {
-    private val imapSync = ImapSync(accountName, backendStorage, imapStore)
-    private val commandRefreshFolderList = CommandRefreshFolderList(backendStorage, imapStore)
+    private val imapSync = ImapSync(accountId, backendStorage, imapStore, logger)
+    private val commandRefreshFolderList = CommandRefreshFolderList(backendStorage, imapStore, logger)
     private val commandSetFlag = CommandSetFlag(imapStore)
     private val commandMarkAllAsRead = CommandMarkAllAsRead(imapStore)
-    private val commandExpunge = CommandExpunge(imapStore)
-    private val commandMoveOrCopyMessages = CommandMoveOrCopyMessages(imapStore)
+    private val commandExpunge = CommandExpunge(imapStore, logger)
+    private val commandMoveOrCopyMessages = CommandMoveOrCopyMessages(imapStore, logger)
     private val commandDelete = CommandDelete(imapStore)
     private val commandDeleteAll = CommandDeleteAll(imapStore)
     private val commandSearch = CommandSearch(imapStore)
@@ -53,21 +60,24 @@ class ImapBackend(
         return commandRefreshFolderList.refreshFolderList()
     }
 
-    override fun sync(folderServerId: String, syncConfig: SyncConfig, listener: SyncListener) {
-        imapSync.sync(folderServerId, syncConfig, listener)
-    }
+    override fun sync(folderServerId: String, syncConfig: SyncConfig, listener: SyncListener) =
+        runBlocking(ioDispatcher) {
+            imapSync.sync(folderServerId, syncConfig, listener)
+        }
 
-    override fun downloadMessage(syncConfig: SyncConfig, folderServerId: String, messageServerId: String) {
-        imapSync.downloadMessage(syncConfig, folderServerId, messageServerId)
-    }
+    override fun downloadMessage(syncConfig: SyncConfig, folderServerId: String, messageServerId: String) =
+        runBlocking(ioDispatcher) {
+            imapSync.downloadMessage(syncConfig, folderServerId, messageServerId)
+        }
 
-    override fun downloadMessageStructure(folderServerId: String, messageServerId: String) {
+    override fun downloadMessageStructure(folderServerId: String, messageServerId: String) = runBlocking(ioDispatcher) {
         commandDownloadMessage.downloadMessageStructure(folderServerId, messageServerId)
     }
 
-    override fun downloadCompleteMessage(folderServerId: String, messageServerId: String) {
-        commandDownloadMessage.downloadCompleteMessage(folderServerId, messageServerId)
-    }
+    override suspend fun downloadCompleteMessage(folderServerId: String, messageServerId: String) =
+        withContext(ioDispatcher) {
+            commandDownloadMessage.downloadCompleteMessage(folderServerId, messageServerId)
+        }
 
     override fun setFlag(folderServerId: String, messageServerIds: List<String>, flag: Flag, newState: Boolean) {
         commandSetFlag.setFlag(folderServerId, messageServerIds, flag, newState)
@@ -108,7 +118,12 @@ class ImapBackend(
             messageServerIds,
         )
         if (uidMapping != null) {
-            setFlag(targetFolderServerId, uidMapping.values.toList(), Flag.SEEN, true)
+            setFlag(
+                folderServerId = targetFolderServerId,
+                messageServerIds = uidMapping.values.toList(),
+                flag = Flag.SEEN,
+                newState = true,
+            )
         }
         return uidMapping
     }
@@ -118,7 +133,11 @@ class ImapBackend(
         targetFolderServerId: String,
         messageServerIds: List<String>,
     ): Map<String, String>? {
-        return commandMoveOrCopyMessages.copyMessages(sourceFolderServerId, targetFolderServerId, messageServerIds)
+        return commandMoveOrCopyMessages.copyMessages(
+            sourceFolderServerId = sourceFolderServerId,
+            targetFolderServerId = targetFolderServerId,
+            messageServerIds = messageServerIds,
+        )
     }
 
     override fun search(
@@ -128,11 +147,22 @@ class ImapBackend(
         forbiddenFlags: Set<Flag>?,
         performFullTextSearch: Boolean,
     ): List<String> {
-        return commandSearch.search(folderServerId, query, requiredFlags, forbiddenFlags, performFullTextSearch)
+        return commandSearch.search(
+            folderServerId = folderServerId,
+            query = query,
+            requiredFlags = requiredFlags,
+            forbiddenFlags = forbiddenFlags,
+            performFullTextSearch = performFullTextSearch,
+        )
     }
 
     override fun fetchPart(folderServerId: String, messageServerId: String, part: Part, bodyFactory: BodyFactory) {
-        commandFetchMessage.fetchPart(folderServerId, messageServerId, part, bodyFactory)
+        commandFetchMessage.fetchPart(
+            folderServerId = folderServerId,
+            messageServerId = messageServerId,
+            part = part,
+            bodyFactory = bodyFactory,
+        )
     }
 
     override fun findByMessageId(folderServerId: String, messageId: String): String? {
@@ -148,6 +178,14 @@ class ImapBackend(
     }
 
     override fun createPusher(callback: BackendPusherCallback): BackendPusher {
-        return ImapBackendPusher(imapStore, powerManager, idleRefreshManager, pushConfigProvider, callback, accountName)
+        return ImapBackendPusher(
+            imapStore,
+            powerManager,
+            idleRefreshManager,
+            pushConfigProvider,
+            callback,
+            accountId,
+            logger,
+        )
     }
 }

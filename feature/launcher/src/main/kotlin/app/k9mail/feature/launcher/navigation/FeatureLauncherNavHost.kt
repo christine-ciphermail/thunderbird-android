@@ -4,15 +4,20 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import app.k9mail.feature.account.edit.navigation.AccountEditNavigation
 import app.k9mail.feature.account.setup.navigation.AccountSetupNavigation
 import app.k9mail.feature.account.setup.navigation.AccountSetupRoute
+import app.k9mail.feature.launcher.FeatureLauncherExternalContract.AccountManageIdentitiesLauncher
+import app.k9mail.feature.launcher.FeatureLauncherExternalContract.AccountSetupCompositionLauncher
 import app.k9mail.feature.launcher.FeatureLauncherExternalContract.MessageListLauncher
 import app.k9mail.feature.onboarding.main.navigation.OnboardingNavigation
 import app.k9mail.feature.onboarding.main.navigation.OnboardingRoute
+import net.thunderbird.core.featureflag.navigation.RemoteFeatureFlagNavigation
 import net.thunderbird.feature.account.settings.api.AccountSettingsNavigation
+import net.thunderbird.feature.account.settings.api.AccountSettingsRoute
 import net.thunderbird.feature.debug.settings.navigation.SecretDebugSettingsNavigation
 import net.thunderbird.feature.debug.settings.navigation.SecretDebugSettingsRoute
 import net.thunderbird.feature.funding.api.FundingNavigation
@@ -28,6 +33,8 @@ fun FeatureLauncherNavHost(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     messageListLauncher: MessageListLauncher = koinInject(),
+    accountSetupCompositionLauncher: AccountSetupCompositionLauncher = koinInject(),
+    accountManageIdentitiesLauncher: AccountManageIdentitiesLauncher = koinInject(),
     accountEditNavigation: AccountEditNavigation = koinInject(),
     accountSettingsNavigation: AccountSettingsNavigation = koinInject(),
     accountSetupNavigation: AccountSetupNavigation = koinInject(),
@@ -36,6 +43,7 @@ fun FeatureLauncherNavHost(
     secretDebugSettingsNavigation: SecretDebugSettingsNavigation = koinInject(),
     thundermailNavigation: ThundermailNavigation = koinInject(),
     changelogNavigation: ChangelogNavigation = koinInject(),
+    remoteFeatureFlagNavigation: RemoteFeatureFlagNavigation = koinInject(),
 ) {
     val activity = LocalActivity.current as ComponentActivity
 
@@ -64,29 +72,18 @@ fun FeatureLauncherNavHost(
 
                     is OnboardingRoute.ThundermailSignIn ->
                         navController.navigate(ThundermailRoute.SignInWithThundermail)
+
+                    is OnboardingRoute.ThundermailAddAccount ->
+                        navController.navigate(ThundermailRoute.AddAccount)
                 }
             },
         )
 
-        thundermailNavigation.registerRoutes(
-            navGraphBuilder = this,
-            onBack = { navController.popBackStack() },
-            onFinish = { route ->
-                when (route) {
-                    is ThundermailRoute.IncomingSettings ->
-                        navController.navigate(ThundermailRoute.IncomingSettings)
-
-                    is ThundermailRoute.AccountSetup ->
-                        messageListLauncher.launch(accountUuid = route.accountId)
-
-                    is ThundermailRoute.Permissions -> {
-                        messageListLauncher.launch(route.accountId)
-                        activity.finish()
-                    }
-
-                    else -> Unit
-                }
-            },
+        registerThundermailNavigation(
+            thundermailNavigation = thundermailNavigation,
+            navController = navController,
+            messageListLauncher = messageListLauncher,
+            activity = activity,
         )
 
         accountSetupNavigation.registerRoutes(
@@ -117,7 +114,19 @@ fun FeatureLauncherNavHost(
             navGraphBuilder = this,
             onBack = onBack,
             onFinish = {
-                onBack()
+                when (it) {
+                    is AccountSettingsRoute.CompositionSettings -> {
+                        accountSetupCompositionLauncher.launch(activity, it.accountId)
+                        activity.finish()
+                    }
+
+                    is AccountSettingsRoute.ManageIdentities -> {
+                        accountManageIdentitiesLauncher.launch(activity, it.accountId)
+                        activity.finish()
+                    }
+
+                    else -> onBack()
+                }
             },
         )
 
@@ -137,5 +146,56 @@ fun FeatureLauncherNavHost(
                 }
             },
         )
+
+        remoteFeatureFlagNavigation.registerRoutes(
+            navGraphBuilder = this,
+            onBack = onBack,
+            onFinish = { route ->
+                navController.navigate(
+                    route = SecretDebugSettingsRoute(tab = SecretDebugSettingsRoute.Tab.FeatureFlag),
+                )
+            },
+        )
     }
+}
+
+private fun NavGraphBuilder.registerThundermailNavigation(
+    thundermailNavigation: ThundermailNavigation,
+    navController: NavHostController,
+    messageListLauncher: MessageListLauncher,
+    activity: ComponentActivity,
+) {
+    thundermailNavigation.registerRoutes(
+        navGraphBuilder = this,
+        onBack = { navController.popBackStack() },
+        onFinish = { route ->
+            when (route) {
+                is ThundermailRoute.IncomingSettings ->
+                    navController.navigate(ThundermailRoute.IncomingSettings)
+
+                is ThundermailRoute.AccountSetup if route.accountId != null ->
+                    messageListLauncher.launch(accountUuid = route.accountId)
+
+                is ThundermailRoute.AccountSetup ->
+                    navController.navigate(ThundermailRoute.AccountSetup())
+
+                is ThundermailRoute.Permissions ->
+                    navController.navigate(route)
+
+                is ThundermailRoute.OnboardComplete -> {
+                    messageListLauncher.launch(route.accountId)
+                    activity.finish()
+                }
+
+                is ThundermailRoute.AddAccount ->
+                    navController.navigate(ThundermailRoute.AddAccount)
+
+                is ThundermailRoute.SignInWithThundermail ->
+                    navController.navigate(ThundermailRoute.SignInWithThundermail)
+
+                is ThundermailRoute.ScanQrCode ->
+                    navController.navigate(ThundermailRoute.ScanQrCode)
+            }
+        },
+    )
 }

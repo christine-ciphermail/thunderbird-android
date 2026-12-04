@@ -8,8 +8,9 @@ android {
 }
 
 dependencies {
-    implementation(projects.core.ui.compose.designsystem)
     implementation(projects.core.common)
+
+    implementation(projects.feature.account.api)
 
     implementation(projects.mail.common)
 

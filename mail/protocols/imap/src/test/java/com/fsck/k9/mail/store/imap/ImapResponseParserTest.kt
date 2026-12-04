@@ -19,18 +19,11 @@ import com.fsck.k9.mail.filter.FixedLengthInputStream
 import com.fsck.k9.mail.filter.PeekableInputStream
 import java.io.ByteArrayInputStream
 import java.io.IOException
-import net.thunderbird.core.logging.legacy.Log
-import net.thunderbird.core.logging.testing.TestLogger
-import org.junit.Before
+import net.thunderbird.components.core.logging.testing.TestLogger
 import org.junit.Test
 
 class ImapResponseParserTest {
     private var peekableInputStream: PeekableInputStream? = null
-
-    @Before
-    fun setup() {
-        Log.logger = TestLogger()
-    }
 
     @Test
     fun `readResponse() with untagged OK response`() {
@@ -607,7 +600,7 @@ class ImapResponseParserTest {
         val byteArrayInputStream = ByteArrayInputStream(response.toByteArray(Charsets.UTF_8))
         peekableInputStream = PeekableInputStream(byteArrayInputStream)
 
-        return ImapResponseParser(peekableInputStream, FolderNameCodec())
+        return ImapResponseParser(peekableInputStream, FolderNameCodec(), TestLogger())
     }
 
     private fun assertThatAllInputWasConsumed() {

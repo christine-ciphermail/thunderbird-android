@@ -12,11 +12,10 @@ android {
 dependencies {
     implementation(projects.core.common)
     implementation(projects.core.ui.compose.common)
-    implementation(projects.core.ui.compose.designsystem)
     implementation(projects.core.ui.navigation)
-    implementation(projects.core.outcome)
     implementation(projects.core.featureflag)
-    implementation(projects.feature.mail.account.api)
+    implementation(projects.feature.account.api)
+    implementation(projects.feature.account.profile.api)
     implementation(projects.feature.notification.api)
     implementation(projects.core.android.common)
 }

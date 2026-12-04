@@ -3,6 +3,7 @@ package net.thunderbird.core.file
 import android.content.ContentResolver
 import com.eygraber.uri.Uri
 import com.eygraber.uri.toAndroidUri
+import java.io.File
 import kotlinx.io.IOException
 import kotlinx.io.RawSink
 import kotlinx.io.RawSource
@@ -29,6 +30,23 @@ class AndroidFileSystemManager(
     }
 
     override fun delete(uri: Uri) {
+        val androidUri = uri.toAndroidUri()
+        if (androidUri.scheme == "file") {
+            deleteFile(androidUri.path ?: throw IOException("Missing path for URI: $uri"))
+        } else {
+            deleteContent(uri)
+        }
+    }
+
+    private fun deleteFile(path: String) {
+        val file = File(path)
+        if (file.isDirectory || (!file.delete() && file.exists())) {
+            throw IOException("Failed to delete: $path")
+        }
+    }
+
+    @Suppress("ThrowsCount")
+    private fun deleteContent(uri: Uri) {
         try {
             val rowsDeleted = contentResolver.delete(uri.toAndroidUri(), null, null)
             if (rowsDeleted == -1) {
@@ -42,6 +60,7 @@ class AndroidFileSystemManager(
         }
     }
 
+    @Suppress("ThrowsCount")
     override fun createDirectories(uri: Uri) {
         // On Android, directory creation is only supported for file:// URIs via java.io.File
         val androidUri = uri.toAndroidUri()
@@ -50,7 +69,7 @@ class AndroidFileSystemManager(
             throw IOException("Unsupported URI scheme for creating directories: $scheme")
         }
         val path = androidUri.path ?: throw IOException("Missing path for URI: $uri")
-        val file = java.io.File(path)
+        val file = File(path)
         if (file.exists()) return
         if (!file.mkdirs()) {
             if (!file.exists()) {

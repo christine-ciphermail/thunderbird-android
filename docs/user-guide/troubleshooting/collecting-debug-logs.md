@@ -7,8 +7,9 @@ logging, reproduce the issue, collect logs, and share them with the team.
 
 - If the app is **crashing on startup**, jump directly
   to [Method B: Using a PC with ADB](#method-b-using-a-pc-with-adb).
-- Logs may include sensitive information (e.g., email addresses, server hostnames). You should redact **passwords**.
-- When possible, share the **complete log** to maximize debugging value.
+- Logs may include sensitive information (e.g., email addresses, server hostnames, or tokens). Review and redact them
+  before sharing.
+- Share only the log needed to diagnose the issue after checking it for sensitive information.
 
 ## Step 1: Enable debug logging
 
@@ -41,6 +42,9 @@ Use this if the app is **not** crashing during startup.
 - Go to: **Settings** → **General settings** → **Debugging**.
 - Tap the menu and select: **Export logs**.
 - Choose a location to save the log file.
+
+If you enabled **Enable sync debug logging**, use **Export Sync logs** to export the separate sync-debug file. That file
+contains events captured by the app's sync-debug sink, not the full Android logcat buffer.
 
 ### Method B: Using a PC with ADB
 
@@ -118,7 +122,12 @@ you may want to remove before attaching logs:
 - **Personal Identifiable Information (PII)**: Email addresses, phone numbers, or real names. Consider replacing with
   placeholders like `redacted-pii`.
 - **Server Hostnames/IPs**: If you’re concerned about privacy, replace with `redacted-mail-server`.
-- **OAuth Tokens**: Look for lines containing `oauth=` or `token=`. Replace with `redacted-oauth-token`.
+- **OAuth Tokens**: Look for lines containing `oauth=`, `token=`, `refreshToken` or `access_token`. Replace with `redacted-oauth-token`.
+
+Sync and push log entries identify accounts by an **account ID**, a random value such as
+`3f2c8a1e-5b7d-4c9a-9e21-6d0f4b8a7c35`, instead of the account name. The account ID doesn't contain your name or email
+address, and it helps us match log entries to the account that has the problem. It stays the same for an account,
+though, so logs and reports that include it can be linked to each other. Whether to keep or redact it is up to you.
 
 ### How to Quickly Search Logs
 
@@ -135,6 +144,8 @@ you may want to remove before attaching logs:
 2. Include the following:
    - Thunderbird for Android **version number** (see [Find out version number](find-your-app-version.md)).
    - A clear description of the problem and ideally steps to reproduce it.
+   - If the problem affects a specific account, its **account ID**. You can find it in the account's settings under
+     **General Settings** → **Account ID**.
    - The collected log file as an **attachment**.
    - Any relevant **screenshots** or **screen recordings**.
 

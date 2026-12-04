@@ -2,14 +2,16 @@ package com.fsck.k9.storage.messages
 
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
-import app.k9mail.core.android.common.database.getIntOrNull
-import app.k9mail.core.android.common.database.getLongOrNull
-import app.k9mail.core.android.common.database.getStringOrNull
 import com.fsck.k9.mailstore.LockableDatabase
 import java.util.UUID
-import net.thunderbird.core.logging.legacy.Log
+import net.thunderbird.core.android.common.database.getIntOrNull
+import net.thunderbird.core.android.common.database.getLongOrNull
+import net.thunderbird.core.android.common.database.getStringOrNull
+import net.thunderbird.legacy.logging.Log
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.mail.message.list.LocalMessageUidPrefixProvider
+
+private const val TAG = "MoveMessageOperations"
 
 internal class MoveMessageOperations(
     private val database: LockableDatabase,
@@ -18,7 +20,7 @@ internal class MoveMessageOperations(
     private val localMessageUidPrefixProvider: LocalMessageUidPrefixProvider,
 ) {
     fun moveMessage(messageId: Long, destinationFolderId: Long): Long {
-        Log.d("Moving message [ID: $messageId] to folder [ID: $destinationFolderId]")
+        Log.d(TAG, "Moving message [ID: $messageId] to folder [ID: $destinationFolderId]")
 
         return database.execute(true) { database ->
             val threadInfo =

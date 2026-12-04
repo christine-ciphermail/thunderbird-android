@@ -1,11 +1,9 @@
 package net.thunderbird.core.common.state
 
 import kotlin.reflect.KClass
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,9 +11,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.yield
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.common.state.StateMachine.Transition
+import net.thunderbird.core.common.state.builder.StateMachineBuilderDsl
 import net.thunderbird.core.common.state.builder.StateMachineDebugger
-import net.thunderbird.core.logging.Logger
 
 internal typealias TransactionKey<TState, TEvent> = Pair<KClass<out TState>, KClass<out TEvent>>
 
@@ -33,6 +33,7 @@ internal typealias TransactionKey<TState, TEvent> = Pair<KClass<out TState>, KCl
  * @param TState The base sealed interface for all possible states.
  * @param TEvent The base sealed interface for all possible events.
  */
+@StateMachineBuilderDsl
 interface StateMachine<TState : Any, TEvent : Any> {
     val currentState: StateFlow<TState>
     val currentStateSnapshot: TState get() = currentState.value
@@ -114,9 +115,22 @@ interface StateMachine<TState : Any, TEvent : Any> {
     )
 }
 
+/**
+ * Pairs a [Logger] with the tag used for every message logged by a state machine.
+ */
+internal class StateMachineLogger(
+    val logger: Logger,
+    val tag: String,
+) {
+    fun verbose(message: () -> String) = logger.verbose(tag, message = message)
+
+    fun debug(message: () -> String) = logger.debug(tag, message = message)
+
+    fun info(message: () -> String) = logger.info(tag, message = message)
+}
+
 internal class DefaultStateMachine<TState : Any, TEvent : Any>(
-    private val logger: Logger?,
-    private val logTag: String?,
+    private val logger: StateMachineLogger?,
     private val stateMachineDebugger: StateMachineDebugger<TState, TEvent>?,
     scope: CoroutineScope,
     initialState: TState,
@@ -139,12 +153,12 @@ internal class DefaultStateMachine<TState : Any, TEvent : Any>(
     private val _currentState = MutableStateFlow(initialState)
     override val currentState: StateFlow<TState> = _currentState.asStateFlow()
     override val historyStack: List<StateMachine.StateTransitionRecord<TState, TEvent>>
-        get() = stateMachineDebugger?.historyStack ?: emptyList()
+        get() = stateMachineDebugger?.historyStack.orEmpty()
 
     init {
         scope.launch {
-            // delay onEnter initialization so the viewModels are ready to receive the state
-            delay(500.milliseconds)
+            // on viewModelScope, yield() lets VM constructor finish and install listeners
+            yield()
             verbose { "StateMachine initialized with initial state: $initialState" }
             stateRegistrar[initialState::class]?.listeners?.onEnter?.invoke(null, null, currentStateSnapshot)
         }
@@ -202,8 +216,8 @@ internal class DefaultStateMachine<TState : Any, TEvent : Any>(
 
                 else -> {
                     info {
-                        "No transition defined for '${currentState::class.simpleName}' with event '$event', " +
-                            "or guard failed; Ignore event"
+                        "No transition defined for '${currentState::class.simpleName}' " +
+                            "with event '${event::class.simpleName}', or guard failed; Ignore event"
                     }
                     // No transition defined, or guard failed -> Ignore event
                     currentState
@@ -216,17 +230,17 @@ internal class DefaultStateMachine<TState : Any, TEvent : Any>(
 
     private fun verbose(message: () -> String) {
         if (stateMachineDebugger != null) {
-            logger?.verbose(logTag, message = message)
+            logger?.verbose(message)
         }
     }
 
     private fun debug(message: () -> String) {
         if (stateMachineDebugger != null) {
-            logger?.debug(logTag, message = message)
+            logger?.debug(message)
         }
     }
 
     private fun info(message: () -> String) {
-        logger?.info(logTag, message = message)
+        logger?.info(message)
     }
 }

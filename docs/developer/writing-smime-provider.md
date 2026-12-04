@@ -5,7 +5,7 @@ an S/MIME provider for Thunderbird via the API in `plugins/smime-api/`. It
 is the implementer's guide; for the client-side counterpart see
 [`plugins/smime-api/README.md`](../../plugins/smime-api/README.md), and for
 the architectural rationale see
-[ADR 0009](../architecture/adr/0009-smime-companion-app-architecture.md).
+[ADR 0011](../engineering/adr/0011-smime-companion-app-architecture.md).
 
 Use this document when:
 
@@ -188,6 +188,7 @@ When an operation needs user input (locked keystore, missing consent), do
    to mutate the launch intent.
 3. Target an **explicit `ComponentName`**, not just an action.
 4. Set the result extras:
+
    ```
    RESULT_CODE = RESULT_CODE_USER_INTERACTION_REQUIRED
    RESULT_INTENT = <the PendingIntent>
@@ -294,3 +295,4 @@ ship a public provider that conforms to this contract, please:
 
 - **CipherMail** (`com.ciphermail.android`) — reference implementation;
   source at <https://gitlab.com/ciphermail/ciphermail-for-android>.
+

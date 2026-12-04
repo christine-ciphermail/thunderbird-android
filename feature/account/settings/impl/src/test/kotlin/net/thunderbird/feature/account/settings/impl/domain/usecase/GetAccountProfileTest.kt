@@ -6,7 +6,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import kotlin.test.Test
 import kotlinx.coroutines.test.runTest
-import net.thunderbird.core.outcome.Outcome
+import net.thunderbird.components.core.outcome.Outcome
 import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.avatar.Avatar
 import net.thunderbird.feature.account.profile.AccountProfile
@@ -23,7 +23,10 @@ internal class GetAccountProfileTest {
             id = accountId,
             name = "Test Account",
             color = 0xFF0000,
-            avatar = Avatar.Icon(name = "star"),
+            avatar = Avatar.Icon(
+                accountId = accountId,
+                name = "star",
+            ),
         )
         val testSubject = createTestSubject(accountProfile)
 

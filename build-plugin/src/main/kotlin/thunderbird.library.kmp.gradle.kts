@@ -1,3 +1,5 @@
+import net.thunderbird.gradle.plugin.ProjectConfig
+
 plugins {
     id("com.android.kotlin.multiplatform.library")
     id("org.jetbrains.kotlin.multiplatform")
@@ -13,19 +15,21 @@ kotlin {
     }
 
     android {
-        compileSdk = ThunderbirdProjectConfig.Android.sdkCompile
-        minSdk = ThunderbirdProjectConfig.Android.sdkMin
+        compileSdk = ProjectConfig.Android.sdkCompile
+        minSdk = ProjectConfig.Android.sdkMin
 
-        withHostTest { }
+        withHostTest {
+            isIncludeAndroidResources = true
+        }
 
         compilerOptions {
-            jvmTarget.set(ThunderbirdProjectConfig.Compiler.jvmTarget)
+            jvmTarget.set(ProjectConfig.Compiler.jvmTarget)
         }
     }
 
     jvm {
         compilerOptions {
-            jvmTarget.set(ThunderbirdProjectConfig.Compiler.jvmTarget)
+            jvmTarget.set(ProjectConfig.Compiler.jvmTarget)
         }
     }
 
@@ -33,11 +37,15 @@ kotlin {
         commonMain.dependencies {
             implementation(project.dependencies.platform(libs.kotlin.bom))
             implementation(project.dependencies.platform(libs.koin.bom))
+            implementation(project.dependencies.platform(libs.tb.mobile.components.bom))
+
             implementation(libs.bundles.shared.kmp.common)
+            implementation(libs.bundles.shared.tmc.components)
         }
 
         commonTest.dependencies {
             implementation(libs.bundles.shared.kmp.common.test)
+            implementation(libs.bundles.shared.tmc.components.test)
         }
 
         androidMain.dependencies {
@@ -59,3 +67,13 @@ kotlin {
 }
 
 configureKotlinJavaCompatibility()
+
+tasks.withType<Test>().configureEach {
+    jvmArgs(ProjectConfig.Testing.robolectricJvmArgs)
+}
+
+tasks.register("testsOnCi") {
+    dependsOn(
+        tasks.withType<Test>(),
+    )
+}

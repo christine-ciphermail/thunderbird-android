@@ -11,11 +11,13 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import net.thunderbird.core.logging.Logger
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.feature.funding.googleplay.data.FundingDataContract
 import net.thunderbird.feature.funding.googleplay.data.FundingDataContract.Remote
 import net.thunderbird.feature.funding.googleplay.domain.entity.ContributionId
 import net.thunderbird.feature.funding.googleplay.domain.entity.PurchasedContribution
+
+private const val TAG = "BillingPurchaseHandler"
 
 // TODO propagate errors via Outcome
 // TODO optimize purchase handling and reduce duplicate code
@@ -52,7 +54,7 @@ internal class BillingPurchaseHandler(
         purchases: List<Purchase>,
     ): List<PurchasedContribution> {
         return purchases.flatMap { purchase ->
-            handleRecurringPurchase(clientProvider.current, purchase)
+            handleRecurringPurchase(clientProvider, purchase)
         }
     }
 
@@ -80,12 +82,16 @@ internal class BillingPurchaseHandler(
     }
 
     private fun handleRecurringPurchase(
-        billingClient: BillingClient,
+        clientProvider: Remote.BillingClientProvider,
         purchase: Purchase,
     ): List<PurchasedContribution> {
         coroutineScope.launch {
             // TODO verify purchase with public key
-            acknowledgePurchase(billingClient, purchase)
+            if (!purchase.isAcknowledged) {
+                acknowledgePurchase(clientProvider.current, purchase)
+            } else {
+                logger.debug(tag = TAG, message = { "purchase already acknowledged" })
+            }
         }
 
         return extractRecurringContributions(purchase)
@@ -104,15 +110,17 @@ internal class BillingPurchaseHandler(
                 val acknowledgeResult: BillingResult = billingClient.acknowledgePurchase(acknowledgePurchaseParams)
 
                 if (acknowledgeResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                    logger.info { "acknowledgePurchase success" }
+                    logger.info(TAG) { "acknowledgePurchase success" }
                 } else {
-                    logger.error(message = { "acknowledgePurchase failed: ${acknowledgeResult.debugMessage}" })
+                    logger.error(tag = TAG, message = {
+                        "acknowledgePurchase failed: ${acknowledgeResult.debugMessage}"
+                    })
                 }
             } else {
-                logger.error(message = { "purchase already acknowledged" })
+                logger.debug(tag = TAG, message = { "purchase already acknowledged" })
             }
         } else {
-            logger.error(message = { "purchase not purchased" })
+            logger.error(tag = TAG, message = { "purchase not purchased" })
         }
     }
 

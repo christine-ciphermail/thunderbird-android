@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import assertk.all
 import assertk.assertThat
 import assertk.assertions.any
+import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
@@ -11,35 +12,39 @@ import assertk.assertions.none
 import assertk.assertions.prop
 import kotlin.test.Test
 import kotlinx.collections.immutable.persistentListOf
+import net.thunderbird.components.core.outcome.Outcome
+import net.thunderbird.components.ui.bolt.atom.icon.Icons
 import net.thunderbird.core.common.resources.StringsResourceManager
 import net.thunderbird.core.featureflag.FeatureFlagKey
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.FeatureFlagResult
-import net.thunderbird.core.outcome.Outcome
-import net.thunderbird.core.ui.compose.designsystem.atom.icon.Icons
+import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.core.ui.setting.Setting
 import net.thunderbird.core.ui.setting.SettingDecoration
 import net.thunderbird.core.ui.setting.SettingValue
 import net.thunderbird.core.validation.input.IntegerInputField
 import net.thunderbird.core.validation.input.StringInputField
+import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.avatar.Avatar
 import net.thunderbird.feature.account.avatar.AvatarIcon
 import net.thunderbird.feature.account.avatar.AvatarIconCatalog
 import net.thunderbird.feature.account.avatar.DefaultAvatarIcons
-import net.thunderbird.feature.account.settings.AccountSettingsFeatureFlags
 import net.thunderbird.feature.account.settings.R
 import net.thunderbird.feature.account.settings.impl.domain.AccountSettingsDomainContract.ValidateAccountNameError
 import net.thunderbird.feature.account.settings.impl.domain.AccountSettingsDomainContract.ValidateMonogramError
-import net.thunderbird.feature.account.settings.impl.domain.usecase.FakeMonogramCreator
+import net.thunderbird.feature.account.settings.impl.domain.usecase.FakeAvatarMonogramCreator
+import net.thunderbird.feature.account.storage.profile.AvatarDto
 
 internal class GeneralSettingsBuilderTest {
+
+    private val accountId = AccountIdFactory.create()
 
     private val resources = object : StringsResourceManager {
         override fun stringResource(resourceId: Int): String = "String for $resourceId"
 
         override fun stringResource(resourceId: Int, vararg formatArgs: Any?): String = stringResource(resourceId)
     }
-    private val monogramCreator = FakeMonogramCreator()
+    private val monogramCreator = FakeAvatarMonogramCreator()
     private val validator = object : GeneralSettingsContract.Validator {
         override fun validateName(name: String) = Outcome.success(Unit)
         override fun validateMonogram(monogram: String) = Outcome.success(Unit)
@@ -72,7 +77,7 @@ internal class GeneralSettingsBuilderTest {
     }
 
     @Test
-    fun `should always include profile, name and color settings`() {
+    fun `should always include profile, name, color, folder, and account ID settings`() {
         // Arrange
         val builder = GeneralSettingsBuilder(
             resources = resources,
@@ -89,7 +94,7 @@ internal class GeneralSettingsBuilderTest {
         )
 
         // Act
-        val settings = builder.build(state) {}
+        val settings = builder.build(accountId, state) {}
 
         // Assert
         assertThat(settings[0]).all {
@@ -104,6 +109,42 @@ internal class GeneralSettingsBuilderTest {
             isInstanceOf<SettingValue.Color>()
             prop(Setting::id).isEqualTo(GeneralSettingId.COLOR)
         }
+        assertThat(settings[3]).all {
+            isInstanceOf<SettingValue.ActionText>()
+            prop(Setting::id).isEqualTo(GeneralSettingId.FOLDER_VISIBILITY_AND_SORT)
+        }
+        assertThat(settings[4]).isInstanceOf<SettingValue.ActionText>().all {
+            prop(Setting::id).isEqualTo(GeneralSettingId.ACCOUNT_ID)
+            prop(SettingValue.ActionText::value).isEqualTo(accountId.toString())
+        }
+    }
+
+    @Test
+    fun `account ID setting click should send OnAccountIdClick event`() {
+        // Arrange
+        val testSubject = GeneralSettingsBuilder(
+            resources = resources,
+            accountColors = ACCOUNT_COLORS,
+            featureFlagProvider = enabled(false),
+            monogramCreator = monogramCreator,
+            validator = validator,
+            iconCatalog = iconCatalog,
+        )
+        val state = GeneralSettingsContract.State(
+            name = StringInputField(value = "Thunderbird"),
+            color = IntegerInputField(value = 0x123456),
+            avatar = null,
+        )
+        val events = mutableListOf<GeneralSettingsContract.Event>()
+        val accountIdSetting = testSubject.build(accountId, state) { events += it }
+            .filterIsInstance<SettingValue.ActionText>()
+            .single { it.id == GeneralSettingId.ACCOUNT_ID }
+
+        // Act
+        accountIdSetting.onClick()
+
+        // Assert
+        assertThat(events).containsExactly(GeneralSettingsContract.Event.OnAccountIdClick)
     }
 
     @Test
@@ -124,7 +165,7 @@ internal class GeneralSettingsBuilderTest {
         )
 
         // Act
-        val settingsWith = builderEnabled.build(state) {}
+        val settingsWith = builderEnabled.build(accountId, state) {}
 
         // Assert
         assertThat(settingsWith).any {
@@ -143,7 +184,7 @@ internal class GeneralSettingsBuilderTest {
         )
 
         // Act
-        val settingsWithout = builderDisabled.build(state) {}
+        val settingsWithout = builderDisabled.build(accountId, state) {}
 
         // Assert
         assertThat(settingsWithout).none {
@@ -156,17 +197,17 @@ internal class GeneralSettingsBuilderTest {
     fun `avatar selection should match provided avatar or default to monogram`() {
         // Monogram
         assertSelectedAvatarOption(
-            avatar = Avatar.Monogram(value = "AB"),
+            avatar = Avatar.Monogram(accountId = accountId, value = "AB"),
             expectedOptionId = "avatar_monogram",
         )
         // Image
         assertSelectedAvatarOption(
-            avatar = Avatar.Image(uri = "uri"),
+            avatar = Avatar.Image(accountId = accountId, uri = "uri"),
             expectedOptionId = "avatar_image",
         )
         // Icon
         assertSelectedAvatarOption(
-            avatar = Avatar.Icon(name = "icon"),
+            avatar = Avatar.Icon(accountId = accountId, name = "icon"),
             expectedOptionId = "avatar_icon",
         )
         // Null defaults to monogram
@@ -190,11 +231,11 @@ internal class GeneralSettingsBuilderTest {
         val state = GeneralSettingsContract.State(
             name = StringInputField(value = "Thunderbird"),
             color = IntegerInputField(value = 0),
-            avatar = Avatar.Monogram("TB"),
+            avatar = Avatar.Monogram(accountId = accountId, value = "TB"),
         )
 
         // Act
-        val settings = builder.build(state) {}
+        val settings = builder.build(accountId, state) {}
 
         // Assert
         val monogramSetting = settings.firstOrNull { it.id == GeneralSettingId.AVATAR_MONOGRAM }
@@ -227,11 +268,11 @@ internal class GeneralSettingsBuilderTest {
         val state = GeneralSettingsContract.State(
             name = StringInputField(value = ""),
             color = IntegerInputField(value = 0),
-            avatar = Avatar.Monogram("TB"),
+            avatar = Avatar.Monogram(accountId = accountId, value = "TB"),
         )
 
         // Act
-        val settings = builder.build(state) {}
+        val settings = builder.build(accountId, state) {}
         val nameSetting = settings.first { it.id == GeneralSettingId.NAME } as SettingValue.Text
         val monogramSetting = settings.first { it.id == GeneralSettingId.AVATAR_MONOGRAM } as SettingValue.Text
 
@@ -264,7 +305,7 @@ internal class GeneralSettingsBuilderTest {
         )
 
         // Act
-        val settings = builder.build(state) {}
+        val settings = builder.build(accountId, state) {}
         val avatarSetting = settings.firstOrNull { it.id == GeneralSettingId.AVATAR_OPTIONS }
 
         // Assert
@@ -276,7 +317,7 @@ internal class GeneralSettingsBuilderTest {
 
     private fun enabled(isEnabled: Boolean): FeatureFlagProvider = FeatureFlagProvider { key: FeatureFlagKey ->
         when (key) {
-            AccountSettingsFeatureFlags.EnableAvatarCustomization -> {
+            GeneratedFeatureFlagKey.ENABLE_AVATAR_CUSTOMIZATION -> {
                 if (isEnabled) FeatureFlagResult.Enabled else FeatureFlagResult.Disabled
             }
 
@@ -298,9 +339,9 @@ internal class GeneralSettingsBuilderTest {
         val stateIcon = GeneralSettingsContract.State(
             name = StringInputField(value = "Thunderbird"),
             color = IntegerInputField(value = 0),
-            avatar = Avatar.Icon(name = "star"),
+            avatar = Avatar.Icon(accountId = accountId, name = "star"),
         )
-        val settingsIcon = builderEnabled.build(stateIcon) {}
+        val settingsIcon = builderEnabled.build(accountId, stateIcon) {}
         assertThat(settingsIcon).any {
             it.isInstanceOf<SettingValue.IconList>()
             it.prop(Setting::id).isEqualTo(GeneralSettingId.AVATAR_ICON)
@@ -310,9 +351,9 @@ internal class GeneralSettingsBuilderTest {
         val stateMonogram = GeneralSettingsContract.State(
             name = StringInputField(value = "Thunderbird"),
             color = IntegerInputField(value = 0),
-            avatar = Avatar.Monogram("TB"),
+            avatar = Avatar.Monogram(accountId = accountId, value = "TB"),
         )
-        val settingsMonogram = builderEnabled.build(stateMonogram) {}
+        val settingsMonogram = builderEnabled.build(accountId, stateMonogram) {}
         assertThat(settingsMonogram).none {
             it.isInstanceOf<SettingValue.IconList>()
             it.prop(Setting::id).isEqualTo(GeneralSettingId.AVATAR_ICON)
@@ -327,7 +368,7 @@ internal class GeneralSettingsBuilderTest {
             validator = validator,
             iconCatalog = iconCatalog,
         )
-        val settingsDisabled = builderDisabled.build(stateIcon) {}
+        val settingsDisabled = builderDisabled.build(accountId, stateIcon) {}
         assertThat(settingsDisabled).none {
             it.isInstanceOf<SettingValue.SegmentedButton<*>>()
             it.prop(Setting::id).isEqualTo(GeneralSettingId.AVATAR_ICON)
@@ -348,11 +389,11 @@ internal class GeneralSettingsBuilderTest {
         val state = GeneralSettingsContract.State(
             name = StringInputField(value = "Thunderbird"),
             color = IntegerInputField(value = 0),
-            avatar = Avatar.Icon(name = iconCatalog.defaultIcon.id),
+            avatar = Avatar.Icon(accountId = accountId, name = iconCatalog.defaultIcon.id),
         )
 
         // Act
-        val settings = builder.build(state) {}
+        val settings = builder.build(accountId, state) {}
         val iconSetting = settings.first { it.id == GeneralSettingId.AVATAR_ICON } as SettingValue.IconList
 
         // Assert
@@ -373,11 +414,11 @@ internal class GeneralSettingsBuilderTest {
         val state = GeneralSettingsContract.State(
             name = StringInputField(value = "Thunderbird"),
             color = IntegerInputField(value = 0),
-            avatar = Avatar.Icon(name = "unknown"),
+            avatar = Avatar.Icon(accountId = accountId, name = "unknown"),
         )
 
         // Act
-        val settings = builder.build(state) {}
+        val settings = builder.build(accountId, state) {}
         val iconSetting = settings.firstOrNull { it.id == GeneralSettingId.AVATAR_ICON }
 
         // Assert
@@ -400,11 +441,11 @@ internal class GeneralSettingsBuilderTest {
         val state = GeneralSettingsContract.State(
             name = StringInputField(value = "Thunderbird"),
             color = IntegerInputField(value = 0),
-            avatar = Avatar.Icon(name = "star"),
+            avatar = Avatar.Icon(accountId = accountId, name = "star"),
         )
 
         // Act
-        val settings = builder.build(state) {}
+        val settings = builder.build(accountId, state) {}
         val iconSetting = settings.firstOrNull { it.id == GeneralSettingId.AVATAR_ICON }
 
         // Assert
@@ -427,11 +468,11 @@ internal class GeneralSettingsBuilderTest {
         val stateImage = GeneralSettingsContract.State(
             name = StringInputField(value = "Thunderbird"),
             color = IntegerInputField(value = 0),
-            avatar = Avatar.Image(uri = "content://picked/image.jpg"),
+            avatar = Avatar.Image(accountId = accountId, uri = "content://picked/image.jpg"),
         )
 
         // Act
-        val settingsEnabled = builderEnabled.build(stateImage) {}
+        val settingsEnabled = builderEnabled.build(accountId, stateImage) {}
 
         // Assert
         assertThat(settingsEnabled).any {
@@ -450,7 +491,7 @@ internal class GeneralSettingsBuilderTest {
         )
 
         // Act
-        val settingsDisabled = builderDisabled.build(stateImage) {}
+        val settingsDisabled = builderDisabled.build(accountId, stateImage) {}
 
         // Assert
         assertThat(settingsDisabled).none {
@@ -476,7 +517,7 @@ internal class GeneralSettingsBuilderTest {
         )
 
         // Act
-        val settings = builder.build(state) {}
+        val settings = builder.build(accountId, state) {}
         val segmented = settings.first { it.id == GeneralSettingId.AVATAR_OPTIONS } as SettingValue.SegmentedButton<*>
 
         // Assert defaults inside options
@@ -485,7 +526,7 @@ internal class GeneralSettingsBuilderTest {
         val icon = segmented.options.first { it.id == "avatar_icon" }.value as Avatar.Icon
 
         assertThat(monogram.value).isEqualTo(monogramCreator.create("Thunderbird", null))
-        assertThat(image.uri).isEqualTo("avatar_placeholder_uri")
+        assertThat(image.uri).isEqualTo(AvatarDto.PLACEHOLDER_IMAGE_URI)
         assertThat(icon.name).isEqualTo(iconCatalog.defaultIcon.id)
     }
 

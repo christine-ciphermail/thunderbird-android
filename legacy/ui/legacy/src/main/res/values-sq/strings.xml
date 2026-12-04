@@ -172,7 +172,7 @@
     <!--Displayed in the message view screen in front of the number of additional recipients (the ones that are not displayed).-->
     <string name="message_view_additional_recipient_prefix">+</string>
     <!--Displayed in the message view screen if the message was addressed to the user. Make sure this works with 'message_view_recipient_prefix'. In English it's "to me".-->
-    <string name="message_view_me_text">mua</string>
+    <string name="message_view_to_me_text">mua</string>
     <!--Text of the button that is displayed below the message header when the message body references one or more remote images-->
     <string name="message_view_show_remote_images_action">Shfaq figura të largëta</string>
     <string name="message_view_no_viewer">S’arrihet të gjendet parës për <xliff:g id="mimetype">%s</xliff:g>.</string>
@@ -518,8 +518,6 @@
     <string name="show_unified_inbox_title">Shfaq Kuti Poste të Njësuar</string>
     <string name="show_starred_count_title">Shfaq llogari me yll</string>
     <string name="integrated_inbox_title">Kuti Poste e Njësuar</string>
-    <string name="integrated_inbox_detail">Krejt mesazhet në dosje të njësuara</string>
-    <string name="folder_settings_include_in_integrated_inbox_label">Njësoji</string>
     <string name="account_settings_no_folder_selected">Asnjë</string>
     <string name="account_settings_automatic_special_folder">Automatik (%s)</string>
     <string name="font_size_settings_title">Madhësi shkronjash</string>

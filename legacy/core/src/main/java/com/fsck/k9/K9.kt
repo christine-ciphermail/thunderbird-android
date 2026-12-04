@@ -4,28 +4,26 @@ import android.content.Context
 import android.content.SharedPreferences
 import app.k9mail.feature.telemetry.api.TelemetryManager
 import com.fsck.k9.K9.DATABASE_VERSION_CACHE
-import com.fsck.k9.K9.areDatabasesUpToDate
 import com.fsck.k9.K9.checkCachedDatabaseVersion
-import com.fsck.k9.K9.setDatabasesUpToDate
 import com.fsck.k9.mail.K9MailLib
 import com.fsck.k9.mailstore.LocalStore
 import com.fsck.k9.preferences.DefaultGeneralSettingsManager
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.AccountDefaultsProvider
 import net.thunderbird.core.android.account.SortType
-import net.thunderbird.core.featureflag.FeatureFlagProvider
-import net.thunderbird.core.featureflag.toFeatureFlagKey
 import net.thunderbird.core.preference.storage.Storage
 import net.thunderbird.core.preference.storage.StorageEditor
 import net.thunderbird.core.preference.storage.getEnumOrDefault
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import timber.log.Timber
+
+private const val TAG = "K9"
 
 // TODO "Use GeneralSettingsManager and GeneralSettings instead"
 object K9 : KoinComponent {
     private val generalSettingsManager: DefaultGeneralSettingsManager by inject()
+    private val logger: Logger by inject()
     private val telemetryManager: TelemetryManager by inject()
-    private val featureFlagProvider: FeatureFlagProvider by inject()
 
     /**
      * Name of the [SharedPreferences] file used to store the last known version of the
@@ -130,12 +128,6 @@ object K9 : KoinComponent {
     //  their own settings.
     var isTelemetryEnabled = false
 
-    // TODO: These are feature-specific settings that don't need to be available to apps that don't include the
-    //  feature.
-    var fundingReminderReferenceTimestamp: Long = 0
-    var fundingReminderShownTimestamp: Long = 0
-    var fundingActivityCounterInMillis: Long = 0
-
     @Synchronized
     @JvmStatic
     fun isSortAscending(sortType: SortType): Boolean {
@@ -174,21 +166,12 @@ object K9 : KoinComponent {
         val sortAscendingSetting = storage.getBoolean("sortAscending", AccountDefaultsProvider.DEFAULT_SORT_ASCENDING)
         sortAscending[sortType] = sortAscendingSetting
 
-        featureFlagProvider.provide("disable_font_size_config".toFeatureFlagKey())
-            .onDisabledOrUnavailable {
-                fontSizes.load(storage)
-            }
-
         pgpInlineDialogCounter = storage.getInt("pgpInlineDialogCounter", 0)
         pgpSignOnlyDialogCounter = storage.getInt("pgpSignOnlyDialogCounter", 0)
 
         if (telemetryManager.isTelemetryFeatureIncluded()) {
             isTelemetryEnabled = storage.getBoolean("enableTelemetry", true)
         }
-
-        fundingReminderReferenceTimestamp = storage.getLong("fundingReminderReferenceTimestamp", 0)
-        fundingReminderShownTimestamp = storage.getLong("fundingReminderShownTimestamp", 0)
-        fundingActivityCounterInMillis = storage.getLong("fundingActivityCounterInMillis", 0)
     }
 
     @Suppress("LongMethod")
@@ -203,10 +186,6 @@ object K9 : KoinComponent {
             editor.putBoolean("enableTelemetry", isTelemetryEnabled)
         }
 
-        editor.putLong("fundingReminderReferenceTimestamp", fundingReminderReferenceTimestamp)
-        editor.putLong("fundingReminderShownTimestamp", fundingReminderShownTimestamp)
-        editor.putLong("fundingActivityCounterInMillis", fundingActivityCounterInMillis)
-
         fontSizes.save(editor)
     }
 
@@ -219,7 +198,7 @@ object K9 : KoinComponent {
         return try {
             getEnumOrDefault(key, defaultValue)
         } catch (e: Exception) {
-            Timber.e(e, "Couldn't read setting '%s'. Using default value instead.", key)
+            logger.error(tag = TAG, throwable = e) { "Couldn't read setting '$key'. Using default value instead." }
             defaultValue
         }
     }

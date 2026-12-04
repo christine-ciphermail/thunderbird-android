@@ -22,12 +22,14 @@ import com.fsck.k9.mailstore.MessageViewInfo;
 import com.fsck.k9.ui.R;
 import com.fsck.k9.view.MessageCryptoDisplayStatus;
 import com.fsck.k9.view.MessageHeader;
-import net.thunderbird.core.android.account.LegacyAccountDto;
-import net.thunderbird.core.logging.legacy.Log;
+import net.thunderbird.core.android.account.LegacyAccount;
+import net.thunderbird.legacy.logging.Log;
 
 
 @SuppressWarnings("WeakerAccess")
 public class MessageCryptoPresenter {
+    private static final String TAG = "MessageCryptoPresenter";
+
     public static final int REQUEST_CODE_UNKNOWN_KEY = 123;
     public static final int REQUEST_CODE_SECURITY_WARNING = 124;
 
@@ -56,7 +58,7 @@ public class MessageCryptoPresenter {
         }
     }
 
-    public boolean maybeHandleShowMessage(MessageTopView messageView, LegacyAccountDto account, MessageViewInfo messageViewInfo) {
+    public boolean maybeHandleShowMessage(MessageTopView messageView, LegacyAccount account, MessageViewInfo messageViewInfo) {
         this.cryptoResultAnnotation = messageViewInfo.cryptoResultAnnotation;
 
         MessageCryptoDisplayStatus displayStatus =
@@ -117,7 +119,7 @@ public class MessageCryptoPresenter {
      * "open in CipherMail" action when the provider is installed. Replaces the single combined
      * badge for S/MIME messages so the user can tell encryption and signing apart.
      */
-    private void showSmimeHeaderStatus(MessageTopView messageView, LegacyAccountDto account,
+    private void showSmimeHeaderStatus(MessageTopView messageView, LegacyAccount account,
             CryptoResultAnnotation annotation) {
         SmimeDecryptionResult decryptionResult = annotation.getSmimeDecryptionResult();
         SmimeSignatureResult signatureResult = annotation.getSmimeSignatureResult();
@@ -166,7 +168,7 @@ public class MessageCryptoPresenter {
      * is installed (S/MIME-enabled is tracked independently of the resolved provider).
      */
     @Nullable
-    private String resolveSmimeProviderPackage(Context context, LegacyAccountDto account) {
+    private String resolveSmimeProviderPackage(Context context, LegacyAccount account) {
         PackageManager packageManager = context.getPackageManager();
 
         String providerPackage = account.getSmimeProvider();
@@ -212,7 +214,7 @@ public class MessageCryptoPresenter {
                     pendingIntent.getIntentSender(), REQUEST_CODE_UNKNOWN_KEY);
             }
         } catch (IntentSender.SendIntentException e) {
-            Log.e(e, "SendIntentException");
+            Log.e(TAG, e, "SendIntentException");
         }
     }
 
@@ -228,7 +230,7 @@ public class MessageCryptoPresenter {
                         pendingIntent.getIntentSender(), REQUEST_CODE_SECURITY_WARNING);
             }
         } catch (IntentSender.SendIntentException e) {
-            Log.e(e, "SendIntentException");
+            Log.e(TAG, e, "SendIntentException");
         }
     }
 
@@ -252,7 +254,7 @@ public class MessageCryptoPresenter {
     }
 
     @Nullable
-    private static Drawable getCryptoProviderIcon(Context context, LegacyAccountDto account,
+    private static Drawable getCryptoProviderIcon(Context context, LegacyAccount account,
             CryptoResultAnnotation annotation) {
         String providerPackage;
         if (annotation != null && isSmimeCryptoError(annotation)) {

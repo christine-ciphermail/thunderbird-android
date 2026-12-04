@@ -4,18 +4,11 @@ import android.app.Dialog
 import android.content.DialogInterface
 import android.content.DialogInterface.OnClickListener
 import android.os.Bundle
-import androidx.core.os.bundleOf
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.setFragmentResult
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import app.k9mail.feature.settings.importing.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.FlowCollector
-import kotlinx.coroutines.launch
+import net.thunderbird.core.android.common.lifecycle.observe
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import com.fsck.k9.ui.base.R as BaseR
 
@@ -49,20 +42,12 @@ internal class PickAppDialogFragment : DialogFragment() {
     }
 
     override fun onDismiss(dialog: DialogInterface) {
-        setFragmentResult(FRAGMENT_RESULT_KEY, bundleOf(FRAGMENT_RESULT_APP to selectedPackageName))
+        setFragmentResult(FRAGMENT_RESULT_KEY, Bundle().apply { putString(FRAGMENT_RESULT_APP, selectedPackageName) })
         super.onDismiss(dialog)
     }
 
     companion object {
         const val FRAGMENT_RESULT_KEY = "pickApp"
         const val FRAGMENT_RESULT_APP = "packageName"
-    }
-}
-
-private fun <T> Flow<T>.observe(lifecycleOwner: LifecycleOwner, collector: FlowCollector<T>) {
-    lifecycleOwner.lifecycleScope.launch {
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            collect(collector)
-        }
     }
 }

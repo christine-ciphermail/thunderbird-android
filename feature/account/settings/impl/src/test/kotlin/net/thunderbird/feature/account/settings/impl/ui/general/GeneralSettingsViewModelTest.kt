@@ -14,10 +14,9 @@ import kotlin.test.Test
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import net.thunderbird.core.logging.legacy.Log
-import net.thunderbird.core.logging.testing.TestLogger
-import net.thunderbird.core.outcome.Outcome
-import net.thunderbird.core.testing.coroutines.MainDispatcherHelper
+import net.thunderbird.components.core.logging.testing.TestLogger
+import net.thunderbird.components.core.outcome.Outcome
+import net.thunderbird.components.ui.testing.coroutines.MainDispatcherHelper
 import net.thunderbird.core.validation.input.IntegerInputField
 import net.thunderbird.core.validation.input.StringInputField
 import net.thunderbird.feature.account.AccountId
@@ -36,7 +35,6 @@ class GeneralSettingsViewModelTest {
     @BeforeTest
     fun setUp() {
         mainDispatcher.setUp()
-        Log.logger = TestLogger()
     }
 
     @AfterTest
@@ -66,7 +64,10 @@ class GeneralSettingsViewModelTest {
             id = accountId,
             name = "John",
             color = 0xFF0000,
-            avatar = Avatar.Monogram("J"),
+            avatar = Avatar.Monogram(
+                accountId = accountId,
+                value = "J",
+            ),
         )
 
         generalSettingsRobot(accountId, initialState, profile) {
@@ -122,7 +123,10 @@ class GeneralSettingsViewModelTest {
         )
 
         generalSettingsRobot(accountId, initialState) {
-            val newAvatar = Avatar.Monogram("A")
+            val newAvatar = Avatar.Monogram(
+                accountId = accountId,
+                value = "A",
+            )
             changeAvatar(newAvatar)
             verifyLastCommand(UpdateGeneralSettingCommand.UpdateAvatar(newAvatar))
         }
@@ -142,6 +146,19 @@ class GeneralSettingsViewModelTest {
     }
 
     @Test
+    fun `should emit CopyAccountId when account ID clicked`() = runMviTest {
+        val accountId = AccountIdFactory.create()
+        val initialState = State(
+            subtitle = "Subtitle",
+        )
+
+        generalSettingsRobot(accountId, initialState) {
+            clickAccountId()
+            verifyCopyAccountId(accountId.toString())
+        }
+    }
+
+    @Test
     fun `should update avatar after image picked successfully`() = runMviTest {
         val accountId = AccountIdFactory.create()
         val initialState = State(
@@ -150,7 +167,14 @@ class GeneralSettingsViewModelTest {
 
         generalSettingsRobot(accountId, initialState) {
             pickAvatarImage(Uri.parse("file:///picked/image.jpg"))
-            verifyLastCommand(UpdateGeneralSettingCommand.UpdateAvatar(Avatar.Image(uri = "uri")))
+            verifyLastCommand(
+                UpdateGeneralSettingCommand.UpdateAvatar(
+                    Avatar.Image(
+                        accountId = accountId,
+                        uri = "uri",
+                    ),
+                ),
+            )
         }
     }
 }
@@ -195,8 +219,13 @@ private class GeneralSettingsRobot(
                 lastCommand = command
                 Outcome.success(Unit)
             },
-            updateAvatarImage = { _, _ ->
-                Outcome.success(Avatar.Image(uri = "uri"))
+            updateAvatarImage = { accountId, _ ->
+                Outcome.success(
+                    Avatar.Image(
+                        accountId = accountId,
+                        uri = "uri",
+                    ),
+                )
             },
             logger = TestLogger(),
             initialState = initialState,
@@ -261,6 +290,14 @@ private class GeneralSettingsRobot(
 
     suspend fun verifyOpenAvatarImagePicker() {
         assertThat(turbines.awaitEffectItem()).isEqualTo(Effect.OpenAvatarImagePicker)
+    }
+
+    fun clickAccountId() {
+        viewModel.event(GeneralSettingsContract.Event.OnAccountIdClick)
+    }
+
+    suspend fun verifyCopyAccountId(expected: String) {
+        assertThat(turbines.awaitEffectItem()).isEqualTo(Effect.CopyAccountId(expected))
     }
 
     suspend fun verifyLastCommand(expected: UpdateGeneralSettingCommand) {

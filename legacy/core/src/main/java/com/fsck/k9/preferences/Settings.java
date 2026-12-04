@@ -10,7 +10,7 @@ import java.util.TreeMap;
 
 import com.fsck.k9.FontSizes;
 import com.fsck.k9.K9;
-import net.thunderbird.core.logging.legacy.Log;
+import net.thunderbird.legacy.logging.Log;
 import net.thunderbird.core.preference.storage.Storage;
 import net.thunderbird.core.preference.storage.StorageEditor;
 
@@ -24,6 +24,8 @@ import net.thunderbird.core.preference.storage.StorageEditor;
  */
 
 public class Settings {
+    private static final String TAG = "Settings";
+
     /**
      * Version number of global and account settings.
      *
@@ -35,7 +37,7 @@ public class Settings {
      *
      * @see SettingsExporter
      */
-    public static final int VERSION = 111;
+    public static final int VERSION = 113;
 
     static Map<String, Object> validate(int version, Map<String, TreeMap<Integer, SettingsDescription<?>>> settings,
             Map<String, String> importedSettings, boolean useDefaultValues) {
@@ -65,7 +67,7 @@ public class Settings {
 
             boolean useDefaultValue;
             if (!importedSettings.containsKey(key)) {
-                Log.v("Key \"%s\" wasn't found in the imported file.%s",
+                Log.v(TAG, "Key \"%s\" wasn't found in the imported file.%s",
                         key,
                         (useDefaultValues) ? " Using default value." : "");
 
@@ -77,7 +79,7 @@ public class Settings {
                     validatedSettings.put(key, internalValue);
                     useDefaultValue = false;
                 } catch (InvalidSettingValueException e) {
-                    Log.v("Key \"%s\" has invalid value \"%s\" in imported file. %s",
+                    Log.v(TAG, "Key \"%s\" has invalid value \"%s\" in imported file. %s",
                             key,
                             prettyValue,
                             (useDefaultValues) ? "Using default value." : "Skipping.");
@@ -127,7 +129,7 @@ public class Settings {
 
                 serializedSettings.put(settingName, stringValue);
             } else {
-                Log.w("Settings.convert() called with a setting that should have been removed: %s", settingName);
+                Log.w(TAG, "Settings.convert() called with a setting that should have been removed: %s", settingName);
             }
         }
 

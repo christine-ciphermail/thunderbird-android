@@ -1,10 +1,10 @@
 package net.thunderbird.feature.funding.googleplay.data.remote
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
-import net.thunderbird.core.logging.Logger
-import net.thunderbird.core.outcome.Outcome
-import net.thunderbird.core.outcome.flatMapSuccess
+import net.thunderbird.components.core.logging.Logger
+import net.thunderbird.components.core.outcome.Outcome
 import net.thunderbird.feature.funding.googleplay.data.FundingDataContract
 import net.thunderbird.feature.funding.googleplay.domain.FundingDomainContract.ContributionError
 import net.thunderbird.feature.funding.googleplay.domain.entity.ContributionId
@@ -12,11 +12,16 @@ import net.thunderbird.feature.funding.googleplay.domain.entity.OneTimeContribut
 import net.thunderbird.feature.funding.googleplay.domain.entity.PurchasedContribution
 import net.thunderbird.feature.funding.googleplay.domain.entity.RecurringContribution
 
+private const val TAG = "RemoteContributionDataSource"
+
 internal class RemoteContributionDataSource(
     private val billingConnector: FundingDataContract.Remote.BillingConnector,
     private val billingClient: FundingDataContract.Remote.BillingClient,
     private val logger: Logger,
 ) : FundingDataContract.Remote.ContributionDataSource {
+
+    override val purchasedContribution: StateFlow<Outcome<PurchasedContribution?, ContributionError>> =
+        billingClient.purchasedContribution
 
     override fun getAllOneTime(
         contributionIds: List<ContributionId>,
@@ -38,19 +43,7 @@ internal class RemoteContributionDataSource(
 
     override fun getAllPurchased(): Flow<Outcome<List<PurchasedContribution>, ContributionError>> = flow {
         val result = billingConnector.connect {
-            billingClient.loadPurchasedRecurringContributions().flatMapSuccess { recurringContributions ->
-                if (recurringContributions.isEmpty()) {
-                    billingClient.loadPurchasedOneTimeContributionHistory().flatMapSuccess { contribution ->
-                        if (contribution != null) {
-                            Outcome.success(listOf(contribution))
-                        } else {
-                            Outcome.success(emptyList())
-                        }
-                    }
-                } else {
-                    Outcome.success(recurringContributions)
-                }
-            }
+            billingClient.loadPurchasedRecurringContributions()
         }
 
         emit(result)
@@ -59,9 +52,9 @@ internal class RemoteContributionDataSource(
     override suspend fun purchaseContribution(
         contributionId: ContributionId,
     ): Outcome<Unit, ContributionError> {
-        logger.debug { "Attempting to purchase contributionId: $contributionId" }
+        logger.debug(TAG) { "Attempting to purchase contributionId: $contributionId" }
         return billingConnector.connect {
-            logger.debug { "Initiating purchase flow for contributionId: $contributionId" }
+            logger.debug(TAG) { "Initiating purchase flow for contributionId: $contributionId" }
             billingClient.purchaseContribution(contributionId)
         }
     }

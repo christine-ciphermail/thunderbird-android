@@ -20,7 +20,6 @@ import androidx.compose.ui.test.onChild
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
-import app.k9mail.core.ui.compose.designsystem.atom.button.ButtonText
 import app.k9mail.core.ui.compose.testing.ComposeTest
 import app.k9mail.core.ui.compose.testing.onNodeWithTag
 import app.k9mail.core.ui.compose.testing.onNodeWithText
@@ -28,12 +27,13 @@ import app.k9mail.core.ui.compose.testing.setContentWithTheme
 import assertk.assertThat
 import assertk.assertions.isTrue
 import kotlin.test.Test
+import net.thunderbird.components.ui.bolt.atom.button.ButtonText
 import net.thunderbird.feature.notification.api.NotificationSeverity
 import net.thunderbird.feature.notification.api.ui.action.NotificationAction
 import net.thunderbird.feature.notification.api.ui.host.rememberInAppNotificationHostStateHolder
 import net.thunderbird.feature.notification.api.ui.style.inAppNotificationStyle
 import net.thunderbird.feature.notification.api.ui.util.printSemanticTree
-import net.thunderbird.feature.notification.testing.fake.FakeInAppOnlyNotification
+import net.thunderbird.feature.notification.testing.fake.FakeInAppNotification
 import net.thunderbird.feature.notification.testing.fake.ui.action.createFakeNotificationAction
 
 private const val BUTTON_NOTIFICATION_TEST_TAG = "button_notification_test_tag"
@@ -343,6 +343,7 @@ class BannerGlobalNotificationHostTest : ComposeTest() {
             .assertIsDisplayed()
             .onChildren()
             .filterToOne(hasTextExactly(contentText))
+            .assertIsDisplayed()
 
         printSemanticTree()
         onNodeWithText(actionText).performClick()
@@ -352,7 +353,7 @@ class BannerGlobalNotificationHostTest : ComposeTest() {
 
     @Composable
     private fun TestSubject(
-        notification: FakeInAppOnlyNotification,
+        notification: FakeInAppNotification,
         onActionClick: (NotificationAction) -> Unit,
         modifier: Modifier = Modifier,
     ) {
@@ -376,7 +377,7 @@ class BannerGlobalNotificationHostTest : ComposeTest() {
         contentText: String,
         severity: NotificationSeverity,
         action: NotificationAction? = null,
-    ) = FakeInAppOnlyNotification(
+    ) = FakeInAppNotification(
         title = title,
         contentText = contentText,
         severity = severity,

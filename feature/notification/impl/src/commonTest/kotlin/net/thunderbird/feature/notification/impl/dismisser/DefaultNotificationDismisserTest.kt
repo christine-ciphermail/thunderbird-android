@@ -3,24 +3,23 @@ package net.thunderbird.feature.notification.impl.dismisser
 import assertk.all
 import assertk.assertThat
 import assertk.assertions.contains
+import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
 import assertk.assertions.prop
-import dev.mokkery.matcher.any
-import dev.mokkery.spy
-import dev.mokkery.verify.VerifyMode.Companion.exactly
-import dev.mokkery.verifySuspend
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import net.thunderbird.components.core.logging.LogLevel
+import net.thunderbird.components.core.logging.testing.TestLogger
+import net.thunderbird.components.core.outcome.Outcome
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.FeatureFlagResult
-import net.thunderbird.core.logging.LogLevel
-import net.thunderbird.core.logging.testing.TestLogger
-import net.thunderbird.core.outcome.Outcome
+import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.notification.api.NotificationId
 import net.thunderbird.feature.notification.api.NotificationRegistry
 import net.thunderbird.feature.notification.api.NotificationSeverity
@@ -34,10 +33,10 @@ import net.thunderbird.feature.notification.api.receiver.NotificationNotifier
 import net.thunderbird.feature.notification.api.ui.icon.NotificationIcon
 import net.thunderbird.feature.notification.impl.command.DismissInAppNotificationCommand
 import net.thunderbird.feature.notification.impl.command.DismissSystemNotificationCommand
-import net.thunderbird.feature.notification.testing.fake.FakeInAppOnlyNotification
+import net.thunderbird.feature.notification.testing.fake.FakeInAppNotification
 import net.thunderbird.feature.notification.testing.fake.FakeNotification
 import net.thunderbird.feature.notification.testing.fake.FakeNotificationRegistry
-import net.thunderbird.feature.notification.testing.fake.FakeSystemOnlyNotification
+import net.thunderbird.feature.notification.testing.fake.FakeSystemNotification
 import net.thunderbird.feature.notification.testing.fake.icon.EMPTY_SYSTEM_NOTIFICATION_ICON
 import net.thunderbird.feature.notification.testing.fake.receiver.FakeInAppNotificationNotifier
 import net.thunderbird.feature.notification.testing.fake.receiver.FakeSystemNotificationNotifier
@@ -67,14 +66,14 @@ class DefaultNotificationDismisserTest {
         runTest {
             // Arrange
             val registry = FakeNotificationRegistry()
-            val systemNotifier = spy(FakeSystemNotificationNotifier())
-            val inAppNotifier = spy(FakeInAppNotificationNotifier())
+            val systemNotifier = FakeSystemNotificationNotifier()
+            val inAppNotifier = FakeInAppNotificationNotifier()
             val dismisser = createTestSubject(
                 notificationRegistry = registry,
                 systemNotificationNotifier = systemNotifier,
                 inAppNotificationNotifier = inAppNotifier,
             )
-            val notification: SystemNotification = FakeSystemOnlyNotification()
+            val notification: SystemNotification = FakeSystemNotification()
             // register notification to be dismissible
             registry.register(notification)
 
@@ -87,8 +86,8 @@ class DefaultNotificationDismisserTest {
                 .prop("data") { it.data }
                 .prop(Success.Executed<Notification>::command)
                 .isInstanceOf<DismissSystemNotificationCommand>()
-            verifySuspend(exactly(1)) { systemNotifier.dismiss(id = any()) }
-            verifySuspend(exactly(0)) { inAppNotifier.dismiss(id = any()) }
+            assertThat(systemNotifier.dismissedNotificationIds).containsExactly(registry.getValue(notification))
+            assertThat(inAppNotifier.dismissedNotificationIds).isEmpty()
         }
 
     @Test
@@ -96,14 +95,14 @@ class DefaultNotificationDismisserTest {
         runTest {
             // Arrange
             val registry = FakeNotificationRegistry()
-            val systemNotifier = spy(FakeSystemNotificationNotifier())
-            val inAppNotifier = spy(FakeInAppNotificationNotifier())
+            val systemNotifier = FakeSystemNotificationNotifier()
+            val inAppNotifier = FakeInAppNotificationNotifier()
             val dismisser = createTestSubject(
                 notificationRegistry = registry,
                 systemNotificationNotifier = systemNotifier,
                 inAppNotificationNotifier = inAppNotifier,
             )
-            val notification: InAppNotification = FakeInAppOnlyNotification()
+            val notification: InAppNotification = FakeInAppNotification()
             registry.register(notification)
 
             // Act
@@ -115,8 +114,8 @@ class DefaultNotificationDismisserTest {
                 .prop("data") { it.data }
                 .prop(Success.Executed<Notification>::command)
                 .isInstanceOf<DismissInAppNotificationCommand>()
-            verifySuspend(exactly(1)) { inAppNotifier.dismiss(id = any()) }
-            verifySuspend(exactly(0)) { systemNotifier.dismiss(id = any()) }
+            assertThat(inAppNotifier.dismissedNotificationIds).containsExactly(registry.getValue(notification))
+            assertThat(systemNotifier.dismissedNotificationIds).isEmpty()
         }
 
     @Test
@@ -140,8 +139,8 @@ class DefaultNotificationDismisserTest {
     fun `send should emit Failure when no commands can be executed`() = runTest {
         // Arrange
         val registry = FakeNotificationRegistry()
-        val systemNotifier = spy(FakeSystemNotificationNotifier())
-        val inAppNotifier = spy(FakeInAppNotificationNotifier())
+        val systemNotifier = FakeSystemNotificationNotifier()
+        val inAppNotifier = FakeInAppNotificationNotifier()
         val logger = TestLogger()
         val testSubject = createTestSubject(
             logger = logger,
@@ -150,7 +149,7 @@ class DefaultNotificationDismisserTest {
             inAppNotificationNotifier = inAppNotifier,
         )
         val notification = object : AppNotification() {
-            override val accountUuid: String? get() = ""
+            override val accountId: AccountId? get() = null
             override val title: String = ""
             override val contentText: String? = null
             override val severity: NotificationSeverity = NotificationSeverity.Critical

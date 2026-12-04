@@ -16,8 +16,10 @@
  */
 package com.fsck.k9.mail.store.imap
 
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.common.mail.Flag
-import net.thunderbird.core.logging.legacy.Log
+
+private const val TAG = "ImapUtility"
 
 /**
  * Utility methods for use with IMAP.
@@ -38,16 +40,17 @@ internal object ImapUtility {
      * </pre>
      *
      * @param set The sequence set string as received by the server.
+     * @param logger The logger for invalid values.
      * @return The list of IDs as strings in this sequence set. If the set is invalid, an empty
      *         list is returned.
      */
-    fun getImapSequenceValues(set: String?): List<String> {
+    fun getImapSequenceValues(set: String?, logger: Logger): List<String> {
         set ?: return emptyList()
         return set.split(",").flatMap { item ->
             if (':' !in item) {
-                if (isNumberValid(item)) listOf(item) else emptyList()
+                if (isNumberValid(item, logger)) listOf(item) else emptyList()
             } else {
-                getImapRangeValues(item)
+                getImapRangeValues(item, logger)
             }
         }
     }
@@ -62,39 +65,40 @@ internal object ImapUtility {
      * </pre>
      *
      * @param range The range string as received by the server.
+     * @param logger The logger for invalid values.
      * @return The list of IDs as strings in this range. If the range is not valid, an empty list
      *         is returned.
      */
-    fun getImapRangeValues(range: String?): List<String> {
-        val (first, second) = parseRangeBounds(range) ?: return emptyList()
+    fun getImapRangeValues(range: String?, logger: Logger): List<String> {
+        val (first, second) = parseRangeBounds(range, logger) ?: return emptyList()
         return if (first <= second) {
             (first..second).map { it.toString() }
         } else {
             (first downTo second).map { it.toString() }
         }
     }
-    private fun parseRangeBounds(range: String?): Pair<Long, Long>? {
+    private fun parseRangeBounds(range: String?, logger: Logger): Pair<Long, Long>? {
         val colonPos = range?.indexOf(':')?.takeIf { it > 0 } ?: return null
 
         return try {
-            val first = range.substring(0, colonPos).toLong()
+            val first = range.substring(startIndex = 0, endIndex = colonPos).toLong()
             val second = range.substring(colonPos + 1).toLong()
             if (is32bitValue(first) && is32bitValue(second)) {
                 first to second
             } else {
-                Log.d("Invalid range: %s", range)
+                logger.debug(tag = TAG) { "Invalid range: $range" }
                 null
             }
         } catch (e: NumberFormatException) {
-            Log.d(e, "Invalid range value: %s", range)
+            logger.debug(tag = TAG, throwable = e) { "Invalid range value: $range" }
             null
         }
     }
 
-    private fun isNumberValid(number: String): Boolean {
+    private fun isNumberValid(number: String, logger: Logger): Boolean {
         val value = number.toLongOrNull()
         if (value != null && is32bitValue(value)) return true
-        Log.d("Invalid UID value: %s", number)
+        logger.debug(tag = TAG) { "Invalid UID value: $number" }
         return false
     }
 
@@ -117,7 +121,9 @@ internal object ImapUtility {
     // TODO use a literal string
     @JvmStatic
     fun encodeString(str: String): String {
-        return "\"" + str.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+        return "\"" + str
+            .replace(oldValue = "\\", newValue = "\\\\")
+            .replace(oldValue = "\"", newValue = "\\\"") + "\""
     }
 
     internal fun combineFlags(flags: Iterable<Flag>, canCreateForwardedFlag: Boolean): String {

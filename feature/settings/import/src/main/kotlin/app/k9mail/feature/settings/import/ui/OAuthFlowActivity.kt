@@ -6,24 +6,19 @@ import android.os.Bundle
 import android.widget.Button
 import android.widget.ProgressBar
 import androidx.core.view.isVisible
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import app.k9mail.feature.settings.importing.R
 import com.fsck.k9.ui.base.BaseActivity
 import com.google.android.material.textview.MaterialTextView
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.FlowCollector
-import kotlinx.coroutines.launch
-import net.thunderbird.core.android.account.LegacyAccountDtoManager
+import net.thunderbird.core.android.account.LegacyAccountManager
+import net.thunderbird.core.android.common.lifecycle.observe
+import net.thunderbird.feature.account.AccountIdFactory
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 @Deprecated("Remove once import used the new oauth flow")
 class OAuthFlowActivity : BaseActivity() {
     private val authViewModel: AuthViewModel by viewModel()
-    private val accountManager: LegacyAccountDtoManager by inject()
+    private val accountManager: LegacyAccountManager by inject()
 
     private lateinit var errorText: MaterialTextView
     private lateinit var signInButton: Button
@@ -35,7 +30,7 @@ class OAuthFlowActivity : BaseActivity() {
         setTitle(R.string.settings_import_oauth_sign_in)
 
         val accountUUid = intent.getStringExtra(EXTRA_ACCOUNT_UUID) ?: error("Missing account UUID")
-        val account = accountManager.getAccount(accountUUid) ?: error("Account not found")
+        val account = accountManager.findById(AccountIdFactory.of(accountUUid)) ?: error("Account not found")
 
         errorText = findViewById(R.id.error_text)
         signInProgress = findViewById(R.id.sign_in_progress)
@@ -120,14 +115,6 @@ class OAuthFlowActivity : BaseActivity() {
             return Intent(context, OAuthFlowActivity::class.java).apply {
                 putExtra(EXTRA_ACCOUNT_UUID, accountUuid)
             }
-        }
-    }
-}
-
-private fun <T> Flow<T>.observe(lifecycleOwner: LifecycleOwner, collector: FlowCollector<T>) {
-    lifecycleOwner.lifecycleScope.launch {
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            collect(collector)
         }
     }
 }

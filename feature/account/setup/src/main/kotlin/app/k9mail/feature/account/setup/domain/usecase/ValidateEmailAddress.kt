@@ -1,12 +1,11 @@
 package app.k9mail.feature.account.setup.domain.usecase
 
 import app.k9mail.feature.account.setup.domain.DomainContract.UseCase
+import net.thunderbird.components.core.outcome.Outcome
 import net.thunderbird.core.common.mail.EmailAddressParserError
 import net.thunderbird.core.common.mail.EmailAddressParserException
 import net.thunderbird.core.common.mail.toEmailAddressOrNull
 import net.thunderbird.core.common.mail.toUserEmailAddress
-import net.thunderbird.core.logging.legacy.Log
-import net.thunderbird.core.outcome.Outcome
 import net.thunderbird.core.validation.ValidationError
 import net.thunderbird.core.validation.ValidationOutcome
 import net.thunderbird.core.validation.ValidationSuccess
@@ -36,8 +35,6 @@ class ValidateEmailAddress : UseCase.ValidateEmailAddress {
                 Outcome.Failure(ValidateEmailAddressError.NotAllowed)
             }
         } catch (e: EmailAddressParserException) {
-            Log.v(e, "Error parsing email address: %s", emailAddress)
-
             val validationError = when (e.error) {
                 EmailAddressParserError.AddressLiteralsNotSupported,
                 EmailAddressParserError.LocalPartLengthExceeded,

@@ -1,3 +1,5 @@
+import net.thunderbird.gradle.plugin.ProjectConfig
+
 plugins {
     id("com.android.application")
     id("net.thunderbird.gradle.plugin.quality.coverage")
@@ -6,11 +8,11 @@ plugins {
 }
 
 android {
-    compileSdk = ThunderbirdProjectConfig.Android.sdkCompile
+    compileSdk = ProjectConfig.Android.sdkCompile
 
     defaultConfig {
-        minSdk = ThunderbirdProjectConfig.Android.sdkMin
-        targetSdk = ThunderbirdProjectConfig.Android.sdkTarget
+        minSdk = ProjectConfig.Android.sdkMin
+        targetSdk = ProjectConfig.Android.sdkTarget
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -22,8 +24,8 @@ android {
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
-        sourceCompatibility = ThunderbirdProjectConfig.Compiler.javaCompatibility
-        targetCompatibility = ThunderbirdProjectConfig.Compiler.javaCompatibility
+        sourceCompatibility = ProjectConfig.Compiler.javaCompatibility
+        targetCompatibility = ProjectConfig.Compiler.javaCompatibility
     }
 
     dependenciesInfo {
@@ -35,7 +37,8 @@ android {
         warningsAsErrors = false
         abortOnError = true
         checkDependencies = true
-        lintConfig = project.file("${project.rootProject.projectDir}/config/lint/lint.xml")
+        @Suppress("UnstableApiUsage")
+        lintConfig = isolated.rootProject.projectDirectory.file("config/lint/lint.xml").asFile
         checkReleaseBuilds = System.getenv("CI_CHECK_RELEASE_BUILDS")?.toBoolean() ?: true
     }
 
@@ -56,30 +59,16 @@ android {
         }
     }
 
-    /**
-     * Disables the C2 compiler for Robolectric tests.
-     *
-     * This is a workaround for a known issue where Robolectric tests can fail on JDK 17+
-     * with a "failed to compile" error. The issue is related to the Tiered Compilation in the JVM,
-     * specifically the C2 (server) compiler. Disabling C2 forces the JVM to use the C1 (client)
-     * compiler, which avoids the problem.
-     *
-     * The official workaround uses `-XX:+TieredCompilation -XX:TieredStopAtLevel=1`, but just
-     * `-XX:TieredStopAtLevel=3` seems to work. In case the flakiness still happens, we can
-     * use the workaround mentioned in the issue.
-     *
-     * See: https://github.com/robolectric/robolectric/issues/3202
-     */
     testOptions {
         unitTests.all {
-            it.jvmArgs("-XX:TieredStopAtLevel=3")
+            it.jvmArgs(ProjectConfig.Testing.robolectricJvmArgs)
         }
     }
 }
 
 kotlin {
     compilerOptions {
-        jvmTarget = ThunderbirdProjectConfig.Compiler.jvmTarget
+        jvmTarget = ProjectConfig.Compiler.jvmTarget
     }
 }
 
@@ -88,8 +77,20 @@ dependencies {
 
     implementation(platform(libs.kotlin.bom))
     implementation(platform(libs.koin.bom))
+    implementation(platform(libs.tb.mobile.components.bom))
 
     implementation(libs.bundles.shared.android.app)
+    implementation(libs.bundles.shared.tmc.components)
 
     testImplementation(libs.bundles.shared.android.app.test)
+    testImplementation(libs.bundles.shared.tmc.components.test)
+}
+
+tasks.register("testsOnCi") {
+    description = "Run all tests except the unit tests on the release build."
+    dependsOn(
+        tasks.withType<Test>().matching {
+            it.name != "testReleaseUnitTest"
+        },
+    )
 }

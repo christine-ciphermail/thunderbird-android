@@ -11,27 +11,20 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import kotlin.test.Test
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.core.common.mail.toUserEmailAddress
 import net.thunderbird.core.common.net.toHostname
 import net.thunderbird.core.common.net.toPort
-import net.thunderbird.core.logging.legacy.Log
-import net.thunderbird.core.logging.testing.TestLogger
-import org.junit.Before
 
 @Suppress("LongMethod")
 class QrCodePayloadReaderTest {
     private val reader = QrCodePayloadReader(
-        parser = QrCodePayloadParser(QrCodePayloadAdapter()),
+        parser = QrCodePayloadParser(QrCodePayloadAdapter(logger = TestLogger()), logger = TestLogger()),
         mapper = QrCodePayloadMapper(
-            qrCodePayloadValidator = QrCodePayloadValidator(),
+            qrCodePayloadValidator = QrCodePayloadValidator(logger = TestLogger()),
             deletePolicyProvider = FakeDeletePolicyProvider(),
         ),
     )
-
-    @Before
-    fun setUp() {
-        Log.logger = TestLogger()
-    }
 
     @Test
     fun `one account, one identity, no passwords`() {

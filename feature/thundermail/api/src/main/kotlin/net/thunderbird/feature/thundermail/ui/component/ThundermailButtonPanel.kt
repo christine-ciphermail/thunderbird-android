@@ -4,22 +4,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import app.k9mail.core.ui.compose.designsystem.atom.DividerHorizontal
-import app.k9mail.core.ui.compose.designsystem.atom.button.ButtonDefaults
-import app.k9mail.core.ui.compose.designsystem.atom.button.ButtonOutlined
-import app.k9mail.core.ui.compose.designsystem.atom.text.TextBodySmall
+import net.thunderbird.components.ui.bolt.atom.DividerHorizontal
+import net.thunderbird.components.ui.bolt.atom.button.ButtonDefaults
+import net.thunderbird.components.ui.bolt.atom.button.ButtonOutlined
+import net.thunderbird.components.ui.bolt.atom.icon.Icons
+import net.thunderbird.components.ui.bolt.atom.text.TextBodySmall
+import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.core.featureflag.FeatureFlagProvider
-import net.thunderbird.core.ui.compose.designsystem.atom.icon.Icons
-import net.thunderbird.core.ui.compose.theme2.MainTheme
+import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.feature.thundermail.R
-import net.thunderbird.feature.thundermail.featureflag.ThundermailFeatureFlags
 import org.koin.compose.koinInject
 
 @Composable
@@ -29,46 +27,48 @@ fun ThundermailButtonPanel(
     modifier: Modifier = Modifier,
     featureFlagProvider: FeatureFlagProvider = koinInject(),
 ) {
-    if (featureFlagProvider.provide(ThundermailFeatureFlags.ThundermailOnboardingEnabled).isEnabled()) {
+    if (featureFlagProvider.provide(GeneratedFeatureFlagKey.THUNDERMAIL_ONBOARDING_ENABLED).isEnabled()) {
         Column(
             modifier = modifier,
-            verticalArrangement = Arrangement.spacedBy(MainTheme.spacings.quadruple),
+            verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.quadruple),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             FlowRow(
-                horizontalArrangement = Arrangement.Center,
-                verticalArrangement = Arrangement.spacedBy(MainTheme.spacings.default),
+                horizontalArrangement = Arrangement.spacedBy(
+                    space = BoltTheme.spacings.double,
+                    alignment = Alignment.CenterHorizontally,
+                ),
+                verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
             ) {
                 ButtonOutlined(
                     text = stringResource(R.string.feature_thundermail_button_panel_sign_in),
                     onClick = onThundermailClick,
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MainTheme.colors.primary,
+                        contentColor = BoltTheme.colors.primary,
                     ),
                     shape = ButtonDefaults.outlinedShape(
                         border = ButtonDefaults.outlinedButtonBorder(
-                            color = MainTheme.colors.primary,
+                            color = BoltTheme.colors.primary,
                         ),
                     ),
                     icon = Icons.Filled.Thundermail,
                 )
-                Spacer(modifier = Modifier.width(MainTheme.spacings.double))
                 ButtonOutlined(
                     text = stringResource(R.string.feature_thundermail_button_panel_scan_qr_code),
                     onClick = onScanQrCodeClick,
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MainTheme.colors.primary,
+                        contentColor = BoltTheme.colors.primary,
                     ),
                     shape = ButtonDefaults.outlinedShape(
                         border = ButtonDefaults.outlinedButtonBorder(
-                            color = MainTheme.colors.primary,
+                            color = BoltTheme.colors.primary,
                         ),
                     ),
                     icon = Icons.Outlined.QrCode,
                 )
             }
             Row(
-                horizontalArrangement = Arrangement.spacedBy(MainTheme.spacings.quarter),
+                horizontalArrangement = Arrangement.spacedBy(BoltTheme.spacings.quarter),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DividerHorizontal(modifier = Modifier.weight(weight = 1f))

@@ -4,8 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -22,21 +21,22 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import app.k9mail.core.ui.compose.common.resources.annotatedStringResource
-import app.k9mail.core.ui.compose.designsystem.atom.Surface
-import app.k9mail.core.ui.compose.designsystem.atom.button.ButtonSegmentedSingleChoice
-import app.k9mail.core.ui.compose.designsystem.atom.button.ButtonText
-import app.k9mail.core.ui.compose.designsystem.atom.text.TextBodyLarge
-import app.k9mail.core.ui.compose.designsystem.atom.text.TextBodyMedium
-import app.k9mail.core.ui.compose.designsystem.atom.text.TextBodySmall
-import app.k9mail.core.ui.compose.designsystem.atom.text.TextLabelLarge
-import app.k9mail.core.ui.compose.designsystem.molecule.ContentLoadingErrorView
-import app.k9mail.core.ui.compose.designsystem.molecule.LoadingView
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import net.thunderbird.core.ui.compose.designsystem.atom.icon.Icon
-import net.thunderbird.core.ui.compose.designsystem.atom.icon.Icons
-import net.thunderbird.core.ui.compose.theme2.MainTheme
+import net.thunderbird.components.ui.bolt.atom.Surface
+import net.thunderbird.components.ui.bolt.atom.button.ButtonSegmentedSingleChoice
+import net.thunderbird.components.ui.bolt.atom.button.ButtonText
+import net.thunderbird.components.ui.bolt.atom.icon.Icon
+import net.thunderbird.components.ui.bolt.atom.icon.Icons
+import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
+import net.thunderbird.components.ui.bolt.atom.text.TextBodyMedium
+import net.thunderbird.components.ui.bolt.atom.text.TextBodySmall
+import net.thunderbird.components.ui.bolt.atom.text.TextLabelLarge
+import net.thunderbird.components.ui.bolt.molecule.ContentLoadingErrorView
+import net.thunderbird.components.ui.bolt.molecule.LoadingView
+import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.feature.funding.googleplay.R
 import net.thunderbird.feature.funding.googleplay.domain.FundingDomainContract.ContributionError
 import net.thunderbird.feature.funding.googleplay.domain.entity.Contribution
@@ -54,14 +54,14 @@ internal fun ContributionList(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        color = MainTheme.colors.surfaceContainerLowest,
-        shape = MainTheme.shapes.small,
+        color = BoltTheme.colors.surfaceContainerLowest,
+        shape = BoltTheme.shapes.small,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier
-                .padding(MainTheme.spacings.double),
-            verticalArrangement = Arrangement.spacedBy(MainTheme.spacings.default),
+                .padding(BoltTheme.spacings.double),
+            verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
         ) {
             TextLabelLarge(
                 text = stringResource(R.string.funding_googleplay_contribution_list_title),
@@ -105,34 +105,88 @@ internal fun ContributionList(
                         append(stringResource(R.string.funding_googleplay_contribution_list_disclaimer))
                     }
                 },
-                modifier = Modifier.padding(top = MainTheme.spacings.default),
+                modifier = Modifier.padding(top = BoltTheme.spacings.default),
             )
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Lays the contribution items out on a grid of equally sized cells that fills the available width.
+ *
+ * A row that is not filled completely keeps the cell width of the rows above and is centered below them, instead of
+ * having its items stretched over the full width.
+ */
 @Composable
-private fun ChoicesRow(
+private fun ChoicesGrid(
     contributions: ImmutableList<Contribution>,
     onItemClick: (Contribution) -> Unit,
     selectedItemId: ContributionId?,
     modifier: Modifier = Modifier,
 ) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(MainTheme.spacings.default),
-        verticalArrangement = Arrangement.spacedBy(MainTheme.spacings.default),
+    val spacing = BoltTheme.spacings.default
+
+    Layout(
+        content = {
+            contributions.forEach {
+                ContributionListItem(
+                    text = it.priceFormatted,
+                    onClick = { onItemClick(it) },
+                    isSelected = it.id == selectedItemId,
+                )
+            }
+        },
         modifier = modifier,
-    ) {
-        contributions.forEach {
-            ContributionListItem(
-                text = it.priceFormatted,
-                onClick = { onItemClick(it) },
-                isSelected = it.id == selectedItemId,
-                modifier = Modifier.weight(1f),
-            )
+    ) { measurables, constraints ->
+        if (measurables.isEmpty()) {
+            return@Layout layout(width = 0, height = 0) {}
+        }
+
+        val spacingPx = spacing.roundToPx()
+        val widestItem = measurables.maxOf { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val itemsPerRow = itemsPerRow(constraints, widestItem, spacingPx, measurables.size)
+        val width = if (constraints.hasBoundedWidth) {
+            constraints.maxWidth
+        } else {
+            itemsPerRow * widestItem + (itemsPerRow - 1) * spacingPx
+        }
+
+        // The division remainder goes to the leftmost columns, so a filled row uses the width exactly.
+        val widthForItems = width - spacingPx * (itemsPerRow - 1)
+        val itemWidth = widthForItems / itemsPerRow
+        val remainder = widthForItems % itemsPerRow
+
+        val rows = measurables
+            .mapIndexed { index, measurable ->
+                val columnWidth = if (index % itemsPerRow < remainder) itemWidth + 1 else itemWidth
+                measurable.measure(constraints.copy(minWidth = columnWidth, maxWidth = columnWidth))
+            }
+            .chunked(itemsPerRow)
+        val rowHeight = rows.maxOf { row -> row.maxOf { it.height } }
+
+        layout(width = width, height = rows.size * rowHeight + (rows.size - 1) * spacingPx) {
+            rows.forEachIndexed { rowIndex, row ->
+                val rowWidth = row.sumOf { it.width } + (row.size - 1) * spacingPx
+                var x = (width - rowWidth) / 2
+
+                row.forEach { placeable ->
+                    placeable.placeRelative(x = x, y = rowIndex * (rowHeight + spacingPx))
+                    x += placeable.width + spacingPx
+                }
+            }
         }
     }
+}
+
+/**
+ * The number of items that fit into a row when every item is as wide as the widest one.
+ */
+private fun itemsPerRow(constraints: Constraints, widestItem: Int, spacing: Int, itemCount: Int): Int {
+    if (!constraints.hasBoundedWidth) {
+        return itemCount
+    }
+
+    return ((constraints.maxWidth + spacing) / (widestItem + spacing)).coerceIn(1, itemCount)
 }
 
 @Composable
@@ -146,7 +200,7 @@ private fun ListContentView(
     val recurringLabel = stringResource(R.string.funding_googleplay_contribution_list_type_recurring)
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(MainTheme.spacings.default),
+        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
         modifier = modifier,
     ) {
         ButtonSegmentedSingleChoice(
@@ -162,7 +216,7 @@ private fun ListContentView(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        ChoicesRow(
+        ChoicesGrid(
             contributions = if (state.selectedType == ContributionType.Recurring) {
                 state.contributions.recurringContributions
             } else {
@@ -179,15 +233,15 @@ private fun ListEmptyView(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(MainTheme.spacings.double),
-        modifier = modifier.padding(vertical = MainTheme.spacings.double),
+        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.double),
+        modifier = modifier.padding(vertical = BoltTheme.spacings.double),
     ) {
         val annotatedString = annotatedStringResource(
             id = R.string.funding_googleplay_contribution_list_empty_message,
             argument = buildAnnotatedString {
                 withStyle(
                     style = SpanStyle(
-                        color = MainTheme.colors.primary,
+                        color = BoltTheme.colors.primary,
                         textDecoration = TextDecoration.Underline,
                     ),
                 ) {
@@ -221,12 +275,12 @@ private fun ListErrorView(
     val showDetails = remember { mutableStateOf(false) }
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(MainTheme.spacings.default),
+        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
         modifier = modifier,
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MainTheme.spacings.half),
+            horizontalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half),
         ) {
             TextBodyLarge(
                 text = mapErrorToTitle(error),
@@ -237,14 +291,14 @@ private fun ListErrorView(
                     contentDescription = "Show more details",
                     modifier = Modifier
                         .clickable { showDetails.value = !showDetails.value }
-                        .padding(MainTheme.spacings.quarter),
+                        .padding(BoltTheme.spacings.quarter),
                 )
             }
 
             AnimatedVisibility(visible = showDetails.value) {
                 TextBodySmall(
                     text = error.message,
-                    color = MainTheme.colors.onErrorContainer,
+                    color = BoltTheme.colors.onErrorContainer,
                 )
             }
         }
@@ -252,7 +306,7 @@ private fun ListErrorView(
         ButtonText(
             text = stringResource(R.string.funding_googleplay_contribution_list_error_retry_button),
             onClick = onRetryClick,
-            modifier = Modifier.padding(top = MainTheme.spacings.default),
+            modifier = Modifier.padding(top = BoltTheme.spacings.default),
         )
     }
 }

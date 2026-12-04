@@ -29,7 +29,8 @@ import kotlin.test.Test
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import net.thunderbird.core.testing.coroutines.MainDispatcherHelper
+import net.thunderbird.components.core.logging.testing.TestLogger
+import net.thunderbird.components.ui.testing.coroutines.MainDispatcherHelper
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -146,6 +147,56 @@ class QrCodeScannerViewModelTest {
             ensureThatAllEventsAreConsumed()
         }
     }
+
+    @Test
+    fun `user scans unsupported QR code`() = runMviTest {
+        with(QrCodeScannerScreenRobot(mviContext = this)) {
+            startScreen()
+            systemGrantsCameraPermission()
+
+            userScansUnsupportedQrCode()
+            assertUnsupportedQrCodeStatus()
+
+            ensureThatAllEventsAreConsumed()
+        }
+    }
+
+    @Test
+    fun `user scans supported QR code after unsupported QR code`() = runMviTest {
+        with(QrCodeScannerScreenRobot(mviContext = this)) {
+            startScreen()
+            systemGrantsCameraPermission()
+
+            userScansUnsupportedQrCode()
+            assertUnsupportedQrCodeStatus()
+
+            userScansQrCode(sequenceNumber = 1, sequenceEnd = 2)
+            assertScannedStatus(expectedScannedCount = 1, expectedScannedTotal = 2)
+
+            ensureThatAllEventsAreConsumed()
+        }
+    }
+
+    @Test
+    fun `user scans same unsupported QR code more than once`() = runMviTest {
+        with(QrCodeScannerScreenRobot(mviContext = this)) {
+            startScreen()
+            systemGrantsCameraPermission()
+
+            userScansUnsupportedQrCode()
+            assertUnsupportedQrCodeStatus()
+
+            userScansUnsupportedQrCode()
+            assertCurrentState(
+                State(
+                    cameraPermissionState = UiPermissionState.Granted,
+                    displayText = DisplayText.UnsupportedQrCode,
+                ),
+            )
+
+            ensureThatAllEventsAreConsumed()
+        }
+    }
 }
 
 private class QrCodeScannerScreenRobot(
@@ -154,13 +205,14 @@ private class QrCodeScannerScreenRobot(
     private val qrCodeSettingsWriter = FakeQrCodeSettingsWriter()
     private val viewModel = QrCodeScannerViewModel(
         qrCodePayloadReader = QrCodePayloadReader(
-            parser = QrCodePayloadParser(QrCodePayloadAdapter()),
+            parser = QrCodePayloadParser(QrCodePayloadAdapter(logger = TestLogger()), logger = TestLogger()),
             mapper = QrCodePayloadMapper(
-                qrCodePayloadValidator = QrCodePayloadValidator(),
+                qrCodePayloadValidator = QrCodePayloadValidator(logger = TestLogger()),
                 deletePolicyProvider = FakeDeletePolicyProvider(),
             ),
         ),
         qrCodeSettingsWriter = qrCodeSettingsWriter,
+        logger = TestLogger(),
         createCameraUseCaseProvider = { listener ->
             qrCodeListener = listener
             UseCase.CameraUseCasesProvider { emptyList() }
@@ -231,6 +283,10 @@ private class QrCodeScannerScreenRobot(
         qrCodeListener.invoke(payload)
     }
 
+    fun userScansUnsupportedQrCode() {
+        qrCodeListener.invoke("Unsupported QR code payload")
+    }
+
     fun userClicksDoneButton() {
         viewModel.event(Event.DoneClicked)
     }
@@ -245,6 +301,19 @@ private class QrCodeScannerScreenRobot(
                 ),
             ),
         )
+    }
+
+    suspend fun assertUnsupportedQrCodeStatus() {
+        assertThat(turbines.awaitStateItem()).isEqualTo(
+            State(
+                cameraPermissionState = UiPermissionState.Granted,
+                displayText = DisplayText.UnsupportedQrCode,
+            ),
+        )
+    }
+
+    fun assertCurrentState(expectedState: State) {
+        assertThat(viewModel.state.value).isEqualTo(expectedState)
     }
 
     suspend fun assertScanResult(expectedNumberOfAccounts: Int) {

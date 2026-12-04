@@ -90,7 +90,7 @@
     <!--Shown in place of the subject when a message has no subject. Showing this in parentheses is customary.-->
     <string name="general_no_subject">(Kein Betreff)</string>
     <string name="general_no_sender">Kein Absender</string>
-    <string name="status_loading_more">Nachrichten werden geladen\u2026</string>
+    <string name="status_loading_more">Nachrichten werden geladen…</string>
     <string name="status_network_error">Verbindungsfehler</string>
     <string name="status_invalid_id_error">Nachricht nicht gefunden</string>
     <string name="status_loading_error">Nachrichtenladefehler</string>
@@ -172,7 +172,7 @@
     <!--Displayed in the message view screen in front of the number of additional recipients (the ones that are not displayed).-->
     <string name="message_view_additional_recipient_prefix">+</string>
     <!--Displayed in the message view screen if the message was addressed to the user. Make sure this works with 'message_view_recipient_prefix'. In English it's "to me".-->
-    <string name="message_view_me_text">mich</string>
+    <string name="message_view_to_me_text">mich</string>
     <!--Text of the button that is displayed below the message header when the message body references one or more remote images-->
     <string name="message_view_show_remote_images_action">Externe Bilder anzeigen</string>
     <string name="message_view_no_viewer">Es wurde kein Anzeigeprogramm für <xliff:g id="mimetype">%s</xliff:g> gefunden.</string>
@@ -236,7 +236,7 @@
     <string name="global_settings_privacy_hide_useragent_detail">Benutzer-Agent aus E-Mail-Kopfzeilen entfernen</string>
     <string name="global_settings_privacy_hide_timezone">Zeitzone ausblenden</string>
     <string name="global_settings_privacy_hide_timezone_detail">UTC statt lokaler Zeitzone in E-Mail-Kopfzeilen und Antwort-Kopfzeilen verwenden</string>
-    <string name="global_settings_notification_quick_delete_title">Löschen erlauben</string>
+    <string name="global_settings_notification_quick_delete_title">Löschen anzeigen</string>
     <string name="global_settings_notification_quick_delete_never">Nie</string>
     <string name="global_settings_notification_quick_delete_when_single_msg">Für einzelne Nachricht</string>
     <string name="global_settings_notification_quick_delete_always">Immer</string>
@@ -284,7 +284,7 @@
     <string name="idle_refresh_period_24min">Alle 24 Minuten</string>
     <string name="idle_refresh_period_36min">Alle 36 Minuten</string>
     <string name="idle_refresh_period_48min">Alle 48 Minuten</string>
-    <string name="idle_refresh_period_60min">Jede Stunde</string>
+    <string name="idle_refresh_period_60min">Alle 60 Minuten</string>
     <string name="account_setup_options_mail_display_count_10">10 Nachrichten</string>
     <string name="account_setup_options_mail_display_count_25">25 Nachrichten</string>
     <string name="account_setup_options_mail_display_count_50">50 Nachrichten</string>
@@ -321,11 +321,11 @@
     <string name="account_settings_show_pictures_never">Nein</string>
     <string name="account_settings_show_pictures_only_from_contacts">Nur von Kontakten</string>
     <string name="account_settings_show_pictures_always">Von jedem</string>
-    <string name="account_settings_composition">E-Mails versenden</string>
+    <string name="account_settings_composition">E-Mails senden</string>
     <string name="account_settings_default_quoted_text_shown_label">Nachricht beim Antworten zitieren</string>
     <string name="account_settings_default_quoted_text_shown_summary">Ursprüngliche Nachricht als Zitat in die Antwort einfügen.</string>
     <string name="account_settings_reply_after_quote_label">Antwort nach Zitat</string>
-    <string name="account_settings_reply_after_quote_summary">Die ursprüngliche Nachricht erscheint vor der Antwort.</string>
+    <string name="account_settings_reply_after_quote_summary">Die ursprüngliche Nachricht wird vor der Antwort angezeigt.</string>
     <string name="account_settings_strip_signature_label">Signatur aus Zitat entfernen</string>
     <string name="account_settings_strip_signature_summary">In Antworten werden Signaturen aus zitierten Nachrichten entfernt</string>
     <string name="account_settings_message_format_label">Formatierung</string>
@@ -336,8 +336,8 @@
     <string name="account_settings_message_read_receipt_label">Empfangsbestätigung</string>
     <string name="account_settings_message_read_receipt_summary">Immer eine Empfangsbestätigung anfordern</string>
     <string name="account_settings_quote_style_label">Antwortkopf</string>
-    <string name="account_settings_quote_style_prefix">Normal (wie in Gmail, Pine)</string>
-    <string name="account_settings_quote_style_header">Erweitert (wie in Outlook, Yahoo!, Hotmail)</string>
+    <string name="account_settings_quote_style_prefix">Normal (wie in Gmail)</string>
+    <string name="account_settings_quote_style_header">Erweitert (wie in Outlook)</string>
     <string name="account_settings_upload_sent_messages_label">Gesendete Nachrichten hochladen</string>
     <string name="account_settings_upload_sent_messages_summary">Nachrichten nach dem Senden in den Ordner „Gesendet“ hochladen</string>
     <string name="account_settings_general_title">Allgemeine Einstellungen</string>
@@ -355,9 +355,9 @@
     <string name="account_settings_crypto_encrypt_all_drafts">Alle Entwürfe verschlüsselt speichern</string>
     <string name="account_settings_crypto_encrypt_all_drafts_on">Alle Entwürfe werden verschlüsselt gespeichert</string>
     <string name="account_settings_crypto_encrypt_all_drafts_off">Entwürfe nur verschlüsseln, wenn Verschlüsselung aktiviert ist</string>
-    <string name="account_settings_mail_check_frequency_label">Häufigkeit der E-Mail-Abfrage</string>
-    <string name="account_settings_mail_display_count_label">Anzahl anzuzeigender Nachrichten</string>
-    <string name="account_settings_autodownload_message_size_label">Nachrichten automatisch laden bis</string>
+    <string name="account_settings_mail_check_frequency_label">Häufigkeit der Ordnerabfrage</string>
+    <string name="account_settings_mail_display_count_label">Lokale Ordnergröße</string>
+    <string name="account_settings_autodownload_message_size_label">Nachrichten abrufen bis zu</string>
     <string name="account_settings_autodownload_message_size_1">1 KiB</string>
     <string name="account_settings_autodownload_message_size_2">2 KiB</string>
     <string name="account_settings_autodownload_message_size_4">4 KiB</string>
@@ -372,20 +372,20 @@
     <string name="account_settings_autodownload_message_size_2048">2 MiB</string>
     <string name="account_settings_autodownload_message_size_5120">5 MiB</string>
     <string name="account_settings_autodownload_message_size_10240">10 MiB</string>
-    <string name="account_settings_autodownload_message_size_any">Keine Beschränkung</string>
-    <string name="account_settings_message_age_label">Nachrichten synchronisieren</string>
-    <string name="account_settings_message_age_any">Alle (keine Beschränkung)</string>
-    <string name="account_settings_message_age_0">von heute</string>
-    <string name="account_settings_message_age_1">der letzten 2 Tage</string>
-    <string name="account_settings_message_age_2">der letzten 3 Tage</string>
+    <string name="account_settings_autodownload_message_size_any">jede Größe (unbegrenzt)</string>
+    <string name="account_settings_message_age_label">Nachrichten synchronisieren von</string>
+    <string name="account_settings_message_age_any">jederzeit (unbegrenzt)</string>
+    <string name="account_settings_message_age_0">heute</string>
+    <string name="account_settings_message_age_1">den letzten 2 Tagen</string>
+    <string name="account_settings_message_age_2">den letzten 3 Tagen</string>
     <string name="account_settings_message_age_7">der letzten Woche</string>
-    <string name="account_settings_message_age_14">der letzten 2 Wochen</string>
-    <string name="account_settings_message_age_21">der letzten 3 Wochen</string>
-    <string name="account_settings_message_age_1_month">des letzten Monats</string>
-    <string name="account_settings_message_age_2_months">der letzten 2 Monate</string>
-    <string name="account_settings_message_age_3_months">der letzten 3 Monate</string>
-    <string name="account_settings_message_age_6_months">der letzten 6 Monate</string>
-    <string name="account_settings_message_age_1_year">des letzten Jahres</string>
+    <string name="account_settings_message_age_14">den letzten 2 Wochen</string>
+    <string name="account_settings_message_age_21">den letzten 3 Wochen</string>
+    <string name="account_settings_message_age_1_month">dem letzten Monat</string>
+    <string name="account_settings_message_age_2_months">den letzten 2 Monaten</string>
+    <string name="account_settings_message_age_3_months">den letzten 3 Monaten</string>
+    <string name="account_settings_message_age_6_months">den letzten 6 Monaten</string>
+    <string name="account_settings_message_age_1_year">dem letzten Jahr</string>
     <string name="account_settings_sync_remote_deletetions_label">Löschungen vom Server übernehmen</string>
     <string name="account_settings_sync_remote_deletetions_summary">Nachrichten löschen, wenn sie vom Server gelöscht wurden</string>
     <string name="account_settings_openpgp_missing">Fehlende OpenPGP-App – wurde sie deinstalliert?</string>
@@ -393,9 +393,9 @@
     <string name="folder_settings_in_top_group_label">Oben anzeigen</string>
     <string name="folder_settings_clear_local_folder_action">Lokale Nachrichten löschen</string>
     <string name="account_settings_incoming_label">Posteingangsserver</string>
-    <string name="account_settings_incoming_summary">Einstellungen des Posteingangsservers bearbeiten</string>
+    <string name="account_settings_incoming_summary">Posteingangsserver konfigurieren</string>
     <string name="account_settings_outgoing_label">Postausgangsserver</string>
-    <string name="account_settings_outgoing_summary">Einstellungen des Postausgangsservers (SMTP) bearbeiten</string>
+    <string name="account_settings_outgoing_summary">Postausgangsserver (SMTP) konfigurieren</string>
     <string name="account_settings_name_label">Dein Name</string>
     <string name="notifications_title">Benachrichtigungen</string>
     <string name="account_settings_vibration">Vibration</string>
@@ -421,7 +421,7 @@
     <string name="account_settings_notification_light_yellow">Gelb</string>
     <string name="account_settings_notification_light_cyan">Türkis</string>
     <string name="account_settings_notification_light_magenta">Magenta</string>
-    <string name="account_settings_composition_title">Verfassen von Nachrichten</string>
+    <string name="account_settings_composition_title">Optionen zum Verfassen von Nachrichten</string>
     <string name="account_settings_composition_label">Verfassen von Nachrichten</string>
     <string name="account_settings_composition_summary">Standard-Absender, BCC-Empfänger und Signatur konfigurieren</string>
     <string name="account_settings_identities_label">Identitäten verwalten</string>
@@ -519,8 +519,6 @@
     <string name="show_unified_inbox_title">Gemeinsamen Posteingang anzeigen</string>
     <string name="show_starred_count_title">Anzahl der wichtigen Nachrichten anzeigen</string>
     <string name="integrated_inbox_title">Gemeinsamer Posteingang</string>
-    <string name="integrated_inbox_detail">Alle Nachrichten aus integrierten Ordnern</string>
-    <string name="folder_settings_include_in_integrated_inbox_label">In gem. Posteingang integrieren</string>
     <string name="account_settings_no_folder_selected">Keine</string>
     <string name="account_settings_automatic_special_folder">Automatisch (%s)</string>
     <string name="font_size_settings_title">Schriftgröße</string>
@@ -618,7 +616,7 @@
     <string name="account_settings_remote_search_num_results_entries_500">500</string>
     <string name="account_settings_remote_search_num_results_entries_1000">1000</string>
     <string name="account_settings_remote_search_num_label">Server-Suchlimit</string>
-    <string name="remote_search_sending_query">Sende Anfrage an den Server</string>
+    <string name="remote_search_sending_query">Anfrage an den Server senden</string>
     <plurals name="remote_search_downloading">
         <item quantity="one">%d Resultat wird abgerufen</item>
         <item quantity="other">%d Resultate werden abgerufen</item>
@@ -632,7 +630,7 @@
     <string name="action_remote_search">Nachrichten auf Server suchen</string>
     <string name="remote_search_unavailable_no_network">Für die Suche auf dem Server ist eine Netzwerkverbindung nötig.</string>
     <string name="global_settings_background_as_unread_indicator_label">Farbe ändern, wenn gelesen</string>
-    <string name="global_settings_background_as_unread_indicator_summary">Ein anderer Hintergrund zeigt, dass die Nachricht gelesen wurde</string>
+    <string name="global_settings_background_as_unread_indicator_summary">Ein anderer Hintergrund zeigt an, dass die Nachricht gelesen wurde</string>
     <string name="global_settings_threaded_view_label">Nachrichten gruppieren</string>
     <string name="global_settings_threaded_view_summary">Nachrichten eines Diskussionsstranges zusammenfassen</string>
     <string name="upgrade_databases_title">Datenbankaktualisierung</string>
@@ -727,7 +725,7 @@
     <string name="crypto_msg_encrypted_insecure">aber die Verschlüsselung wird nicht als sicher angesehen</string>
     <string name="locked_attach_unlock">Entsperren</string>
     <string name="locked_attach_unencrypted">Dieser Teil wurde nicht verschlüsselt und könnte unsicher sein.</string>
-    <string name="message_progress_text">Wird geladen …</string>
+    <string name="message_progress_text">Wird geladen …</string>
     <string name="messageview_decrypt_cancelled">Entschlüsselung abgebrochen.</string>
     <string name="messageview_decrypt_retry">Wiederholen</string>
     <string name="messageview_decrypt_incomplete">Verschlüsselte Nachricht muss für die Entschlüsselung heruntergeladen werden.</string>
@@ -773,22 +771,17 @@
     <string name="ac_transfer_intro">Eine Autocrypt-Setup-Nachricht teilt dein Ende-zu-Ende-Setup auf sichere Art und Weise mit anderen Geräten.</string>
     <string name="ac_transfer_button_send">Setup-Nachricht senden</string>
     <string name="ac_transfer_will_be_sent">Diese Nachricht wird an dein Adresse gesendet:</string>
-    <string name="ac_transfer_generating">Erstelle Setup-Nachricht…</string>
+    <string name="ac_transfer_generating">Setup-Nachricht wird erstellt…</string>
     <string name="ac_transfer_sending_to">Sende Nachricht an:</string>
     <string name="ac_transfer_finish">Um abzuschließen, öffne die Nachricht auf einem anderen Gerät und gib den Setup-Code ein.</string>
     <string name="ac_transfer_show_code">Setup-Code anzeigen</string>
     <string name="ac_transfer_msg_subject">Autocrypt-Setup-Nachricht</string>
-    <string name="ac_transfer_msg_body">Diese Nachricht enthält alle Informationen, um deine Autocrypt-Einstellungen zusammen mit deinem geheimen Schlüssel von deinem ursprünglichen Gerät sicher zu übertragen.
-
-Um dein neues Gerät für Autocrypt einzurichten, folge bitte den Anweisungen, die auf dem neuen Gerät angezeigt werden.
-
-Du kannst diese Nachricht aufheben und sie als Backup für deinen geheimen Schlüssel nutzen. Wenn du das tun möchtest, solltest du dir das Passwort notieren und sicher verwahren.
-</string>
+    <string name="ac_transfer_msg_body">Diese Nachricht enthält alle Informationen, um deine Autocrypt-Einstellungen zusammen mit deinem geheimen Schlüssel von deinem ursprünglichen Gerät sicher zu übertragen. Um dein neues Gerät für Autocrypt einzurichten, folge bitte den Anweisungen, die auf dem neuen Gerät angezeigt werden. Du kannst diese Nachricht aufheben und sie als Backup für deinen geheimen Schlüssel nutzen. Wenn du das tun möchtest, solltest du dir das Passwort notieren und sicher verwahren.</string>
     <string name="ac_transfer_error_send">Beim Senden der Nachricht trat ein Fehler auf. Bitte überprüfe deine Netzwerkverbindung und die Konfiguration deines Postausgangsservers.</string>
     <string name="switch_on">An</string>
     <string name="switch_off">Aus</string>
     <string name="generic_loading_error">Beim Laden der Daten ist ein Fehler aufgetreten</string>
-    <string name="push_notification_state_initializing">Initialisieren…</string>
+    <string name="push_notification_state_initializing">Wird initialisiert…</string>
     <string name="push_notification_state_listening">Warte auf neue E-Mails</string>
     <string name="push_notification_state_wait_background_sync">Wartet, bis die Hintergrundsynchronisation erlaubt ist</string>
     <string name="push_notification_state_wait_network">Wartet, bis ein Netzwerk verfügbar ist</string>
@@ -797,7 +790,7 @@ Du kannst diese Nachricht aufheben und sie als Backup für deinen geheimen Schl�
     <string name="push_info_configure_notification_text">Allerdings erlaubt Android auch, dass die Benachrichtigung ausgeblendet wird.</string>
     <string name="push_info_learn_more_text">Mehr erfahren</string>
     <string name="push_info_configure_notification_action">Benachrichtigung einstellen</string>
-    <string name="push_info_disable_push_text">Wenn du keine sofortigen Benachrichtigungen über neue Nachrichten benötigst, solltest du Push deaktivieren und die Abfrage verwenden. Die Abfrage prüft in regelmäßigen Abständen auf neue E-Mails und benötigt die Benachrichtigung nicht.</string>
+    <string name="push_info_disable_push_text">Wenn du keine sofortigen Benachrichtigungen über neue Nachrichten benötigst, solltest du Push deaktivieren und stattdessen Polling verwenden. Bei Polling wird in regelmäßigen Abständen auf neue E-Mails geprüft, sodass keine Benachrichtigung erforderlich ist.</string>
     <string name="push_info_disable_push_action">Push deaktivieren</string>
     <!--Name of the swipe action to select a message. Try to keep it short.-->
     <!--Name of the swipe action to deselect a message. Try to keep it short.-->
@@ -916,7 +909,7 @@ Du kannst diese Nachricht aufheben und sie als Backup für deinen geheimen Schl�
     <string name="general_settings_message_list_date_time_format_title">Datums-/Zeitformat</string>
     <string name="general_settings_message_list_date_time_format_contextual">Kontextbezogen</string>
     <string name="general_settings_message_list_date_time_format_full">Vollständig</string>
-    <string name="sort_by_then_by">Dann nach …</string>
+    <string name="sort_by_then_by">Dann nach …</string>
     <string name="general_settings_message_list_date_time_format_iso">ISO</string>
     <plurals name="message_view_attachment_summary">
         <item quantity="one"><xliff:g id="count">%1$d</xliff:g> Anhang (<xliff:g id="size">%2$s</xliff:g>)</item>
@@ -953,4 +946,23 @@ Du kannst diese Nachricht aufheben und sie als Backup für deinen geheimen Schl�
     <string name="animation_setting_on">Ein</string>
     <string name="animation_setting_off">Aus</string>
     <string name="animation_setting_follow_system">Systemstandard verwenden</string>
+    <string name="sort_by_indicator">•</string>
+    <string name="global_settings_privacy_incognito_keyboard">Inkognito-Tastatur</string>
+    <string name="global_settings_privacy_incognito_keyboard_detail">Die Tastatur daran hindern, beim Verfassen von Nachrichten aus deinen Eingaben zu lernen</string>
+    <string name="camera_capture_lost">Das aufgenommene Bild ging verloren, da die App geschlossen wurde. Bitte versuche es erneut.</string>
+    <string name="account_settings_signature_html_label">HTML-Signatur</string>
+    <string name="account_settings_signature_is_html_label">Signatur als HTML speichern</string>
+    <string name="account_settings_signature_is_html_summary">Die Signatur wird als HTML interpretiert. Skripte und Ereignishandler werden aus Sicherheitsgründen entfernt.</string>
+    <string name="account_settings_signature_preview">Signaturvorschau</string>
+    <string name="account_settings_signature_clear_label">Signatur löschen</string>
+    <string name="message_compose_encrypting_message">Nachricht wird verschlüsselt…</string>
+    <string name="message_view_from_me_text">mir</string>
+    <string name="account_settings_signature_preview_empty">Deine Signaturvorschau wird hier angezeigt</string>
+    <string name="error_no_contact_provider">Es wurde keine Kontakte-App gefunden. Installiere eine Kontakte-App, um diese Adresse hinzuzufügen.</string>
+    <string name="remote_feature_flag_preferences">Remote-Feature-Flags</string>
+    <string name="account_setup_visibility_and_syncing">Ordnersynchronisation und Push</string>
+    <string name="account_settings_folder_sync_and_push">Ordnersynchronisation und Push</string>
+    <string name="account_settings_sync_and_notifications">Synchronisation und Benachrichtigungen</string>
+    <string name="account_settings_folder_visibility">Ordnersichtbarkeit</string>
+    <string name="account_settings_fetching_and_data_limits">Abruf- und Datenlimits</string>
 </resources>

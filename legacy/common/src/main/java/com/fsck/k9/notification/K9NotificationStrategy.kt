@@ -1,6 +1,6 @@
 package com.fsck.k9.notification
 
-import app.k9mail.core.android.common.contact.ContactRepository
+import net.thunderbird.core.android.common.contact.ContactRepository
 import app.k9mail.legacy.di.DI
 import com.fsck.k9.QuietTimeChecker
 import com.fsck.k9.mail.K9MailLib
@@ -9,71 +9,78 @@ import com.fsck.k9.mailstore.LocalFolder
 import com.fsck.k9.mailstore.LocalMessage
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
-import net.thunderbird.core.android.account.LegacyAccountDto
+import net.thunderbird.components.core.logging.Logger
+import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.core.common.mail.toEmailAddressOrNull
-import net.thunderbird.core.logging.legacy.Log
 import net.thunderbird.core.preference.GeneralSettingsManager
 import net.thunderbird.core.preference.notification.NotificationPreference
+import net.thunderbird.feature.account.AccountId
+
+private const val TAG = "K9NotificationStrategy"
 
 class K9NotificationStrategy(
     private val contactRepository: ContactRepository,
     private val generalSettingsManager: GeneralSettingsManager,
+    private val accountManager: LegacyAccountManager,
+    private val logger: Logger,
 ) : NotificationStrategy {
 
     @Suppress("ReturnCount")
     override fun shouldNotifyForMessage(
-        account: LegacyAccountDto,
+        accountId: AccountId,
         localFolder: LocalFolder,
         message: LocalMessage,
         isOldMessage: Boolean,
     ): Boolean {
+        val account = accountManager.findById(accountId) ?: return false
+
         if (!generalSettingsManager.getConfig().notification.isNotificationDuringQuietTimeEnabled &&
             generalSettingsManager.getConfig().notification.isQuietTime
         ) {
-            Log.v("No notification: Quiet time is active")
+            logger.verbose(tag = TAG) { "No notification: Quiet time is active" }
             return false
         }
 
         if (!account.isNotifyNewMail) {
-            Log.v("No notification: Notifications are disabled")
+            logger.verbose(tag = TAG) { "No notification: Notifications are disabled" }
             return false
         }
 
         if (!localFolder.isVisible) {
-            Log.v("No notification: Message is in folder not being displayed")
+            logger.verbose(tag = TAG) { "No notification: Message is in folder not being displayed" }
             return false
         }
 
         if (!localFolder.isNotificationsEnabled) {
-            Log.v("No notification: Notifications are not enabled for this folder")
+            logger.verbose(tag = TAG) { "No notification: Notifications are not enabled for this folder" }
             return false
         }
 
         if (isOldMessage) {
-            Log.v("No notification: Message is old")
+            logger.verbose(tag = TAG) { "No notification: Message is old" }
             return false
         }
 
         if (message.isSet(Flag.SEEN)) {
-            Log.v("No notification: Message is marked as read")
+            logger.verbose(tag = TAG) { "No notification: Message is marked as read" }
             return false
         }
 
         if (account.isIgnoreChatMessages && message.isChatMessage) {
-            Log.v("No notification: Notifications for chat messages are disabled")
+            logger.verbose(tag = TAG) { "No notification: Notifications for chat messages are disabled" }
             return false
         }
 
         if (!account.isNotifySelfNewMail && account.isAnIdentity(message.from)) {
-            Log.v("No notification: Notifications for messages from yourself are disabled")
+            logger.verbose(tag = TAG) { "No notification: Notifications for messages from yourself are disabled" }
             return false
         }
 
         if (account.isNotifyContactsMailOnly &&
             !contactRepository.hasAnyContactFor(message.from.asList().mapNotNull { it.address.toEmailAddressOrNull() })
         ) {
-            Log.v("No notification: Message is not from a known contact")
+            logger.verbose(tag = TAG) { "No notification: Message is not from a known contact" }
             return false
         }
 

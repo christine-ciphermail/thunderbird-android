@@ -4,21 +4,13 @@ import app.k9mail.feature.account.setup.domain.usecase.ValidateEmailAddress.Vali
 import assertk.assertThat
 import assertk.assertions.isInstanceOf
 import assertk.assertions.prop
-import net.thunderbird.core.logging.legacy.Log
-import net.thunderbird.core.logging.testing.TestLogger
-import net.thunderbird.core.outcome.Outcome
+import net.thunderbird.components.core.outcome.Outcome
 import net.thunderbird.core.validation.ValidationError
-import org.junit.Before
 import org.junit.Test
 
 class ValidateEmailAddressTest {
 
     private val testSubject = ValidateEmailAddress()
-
-    @Before
-    fun setUp() {
-        Log.logger = TestLogger()
-    }
 
     @Test
     fun `should succeed when email address is valid`() {

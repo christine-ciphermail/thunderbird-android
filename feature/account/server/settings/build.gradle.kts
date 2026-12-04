@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "app.k9mail.feature.account.server.settings"
+    namespace = "net.thunderbird.feature.account.server.settings"
     resourcePrefix = "account_server_settings_"
 
     testOptions {
@@ -14,7 +14,7 @@ android {
 }
 
 dependencies {
-    implementation(projects.core.ui.compose.designsystem)
+    implementation(projects.core.ui.contract)
     implementation(projects.core.common)
     implementation(projects.core.validation)
 
@@ -26,7 +26,6 @@ dependencies {
     implementation(libs.androidx.biometric)
 
     testImplementation(projects.core.ui.compose.testing)
-    testImplementation(projects.core.ui.testing)
 }
 
 codeCoverage {

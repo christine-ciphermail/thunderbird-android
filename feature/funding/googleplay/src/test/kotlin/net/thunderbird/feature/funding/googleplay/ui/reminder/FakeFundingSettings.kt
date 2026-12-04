@@ -5,13 +5,15 @@ import net.thunderbird.feature.funding.api.FundingSettings
 internal class FakeFundingSettings(
     private var reminderReferenceTimestamp: Long = 0L,
     private var reminderShownTimestamp: Long = 0L,
-    private var activityCounterInMillis: Long = 0L,
+    private var fundingReminderCount: Int = 0,
 ) : FundingSettings {
+
+    override fun isReady(): Boolean = true
     override fun getReminderReferenceTimestamp(): Long {
         return reminderReferenceTimestamp
     }
 
-    override fun setReminderReferenceTimestamp(timestamp: Long) {
+    override suspend fun setReminderReferenceTimestamp(timestamp: Long) {
         reminderReferenceTimestamp = timestamp
     }
 
@@ -19,15 +21,17 @@ internal class FakeFundingSettings(
         return reminderShownTimestamp
     }
 
-    override fun setReminderShownTimestamp(timestamp: Long) {
+    override suspend fun setReminderShownTimestamp(timestamp: Long) {
         reminderShownTimestamp = timestamp
     }
 
-    override fun getActivityCounterInMillis(): Long {
-        return activityCounterInMillis
+    override fun getReminderShownCount(): Int = fundingReminderCount
+
+    override suspend fun setReminderShownCount(count: Int) {
+        fundingReminderCount = count
     }
 
-    override fun setActivityCounterInMillis(activeTime: Long) {
-        activityCounterInMillis = activeTime
+    override suspend fun incrementReminderShownCount() {
+        fundingReminderCount++
     }
 }

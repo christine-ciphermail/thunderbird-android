@@ -20,7 +20,7 @@ import com.fsck.k9.mailstore.MessageCryptoAnnotations
 import com.fsck.k9.mailstore.MimePartStreamParser
 import com.fsck.k9.provider.DecryptedFileProvider
 import net.thunderbird.core.common.exception.MessagingException
-import net.thunderbird.core.logging.legacy.Log
+import net.thunderbird.legacy.logging.Log
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -103,7 +103,7 @@ class SmimeCryptoHelper(context: Context, private val smimeProvider: String) {
                 }
 
                 override fun onError(e: Exception) {
-                    Log.e(e, "Couldn't connect to SmimeService")
+                    Log.e(TAG, e, "Couldn't connect to SmimeService")
                     addGenericErrorAnnotation(smimePart)
                     callbackReturnResult()
                 }
@@ -120,12 +120,12 @@ class SmimeCryptoHelper(context: Context, private val smimeProvider: String) {
         val messageBytes = try {
             ByteArrayOutputStream().apply { currentMessage?.writeTo(this) }.toByteArray()
         } catch (e: IOException) {
-            Log.e(e, "Failed to serialize message for S/MIME processing")
+            Log.e(TAG, e, "Failed to serialize message for S/MIME processing")
             addGenericErrorAnnotation(smimePart)
             callbackReturnResult()
             return
         } catch (e: MessagingException) {
-            Log.e(e, "Failed to serialize message for S/MIME processing")
+            Log.e(TAG, e, "Failed to serialize message for S/MIME processing")
             addGenericErrorAnnotation(smimePart)
             callbackReturnResult()
             return
@@ -155,7 +155,7 @@ class SmimeCryptoHelper(context: Context, private val smimeProvider: String) {
             }
             SmimeApi.RESULT_CODE_ERROR -> {
                 val error = IntentCompat.getParcelableExtra(result, SmimeApi.RESULT_ERROR, SmimeError::class.java)
-                Log.w("S/MIME API error: %s", error?.message ?: "unknown")
+                Log.w(TAG, "S/MIME API error: %s", error?.message ?: "unknown")
                 addApiErrorAnnotation(smimePart, error)
                 callbackReturnResult()
             }
@@ -164,7 +164,7 @@ class SmimeCryptoHelper(context: Context, private val smimeProvider: String) {
                 callbackReturnResult()
             }
             else -> {
-                Log.e("Unknown S/MIME result code: %d", result.getIntExtra(SmimeApi.RESULT_CODE, -1))
+                Log.e(TAG, "Unknown S/MIME result code: %d", result.getIntExtra(SmimeApi.RESULT_CODE, -1))
                 addGenericErrorAnnotation(smimePart)
                 callbackReturnResult()
             }
@@ -190,10 +190,10 @@ class SmimeCryptoHelper(context: Context, private val smimeProvider: String) {
                     ByteArrayInputStream(decryptedBytes),
                 )
             } catch (e: IOException) {
-                Log.e(e, "Error parsing decrypted S/MIME part")
+                Log.e(TAG, e, "Error parsing decrypted S/MIME part")
                 null
             } catch (e: MessagingException) {
-                Log.e(e, "Error parsing decrypted S/MIME part")
+                Log.e(TAG, e, "Error parsing decrypted S/MIME part")
                 null
             }
         } else {
@@ -299,7 +299,7 @@ class SmimeCryptoHelper(context: Context, private val smimeProvider: String) {
         if (isCancelled) return
         val cb = callback
         if (cb == null) {
-            Log.d("Keeping S/MIME crypto result in queue for later delivery")
+            Log.d(TAG, "Keeping S/MIME crypto result in queue for later delivery")
             return
         }
         val result = queuedResult
@@ -319,6 +319,7 @@ class SmimeCryptoHelper(context: Context, private val smimeProvider: String) {
     }
 
     companion object {
+        private const val TAG = "SmimeCryptoHelper"
         private const val REQUEST_CODE_USER_INTERACTION = 125
     }
 }

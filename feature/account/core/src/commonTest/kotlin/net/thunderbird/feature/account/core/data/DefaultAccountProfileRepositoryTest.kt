@@ -20,7 +20,7 @@ class DefaultAccountProfileRepositoryTest {
         val list1 = listOf(PROFILE_1)
         val list2 = listOf(PROFILE_1, PROFILE_2)
         val testSubject = DefaultAccountProfileRepository(
-            localDataSource = FakeAccountProfileDataSource(
+            localDataSource = FakeAccountProfileLocalDataSource(
                 profiles = profiles,
             ),
         )
@@ -51,7 +51,7 @@ class DefaultAccountProfileRepositoryTest {
         val profiles: MutableStateFlow<List<AccountProfile>> = MutableStateFlow(emptyList())
         val list1 = listOf(PROFILE_1, PROFILE_2)
         val testSubject = DefaultAccountProfileRepository(
-            localDataSource = FakeAccountProfileDataSource(
+            localDataSource = FakeAccountProfileLocalDataSource(
                 profiles = profiles,
             ),
         )
@@ -81,7 +81,7 @@ class DefaultAccountProfileRepositoryTest {
         // Arrange
         var updatedProfile: AccountProfile? = null
         val testSubject = DefaultAccountProfileRepository(
-            localDataSource = object : FakeAccountProfileDataSource() {
+            localDataSource = object : FakeAccountProfileLocalDataSource() {
                 override suspend fun update(accountProfile: AccountProfile) {
                     updatedProfile = accountProfile
                 }
@@ -104,13 +104,19 @@ class DefaultAccountProfileRepositoryTest {
             id = PROFILE_ID_1,
             name = "Profile 1",
             color = 0xFF0000,
-            avatar = Avatar.Icon(name = "icon-1"),
+            avatar = Avatar.Icon(
+                accountId = PROFILE_ID_1,
+                name = "icon-1",
+            ),
         )
         val PROFILE_2 = AccountProfile(
             id = PROFILE_ID_2,
             name = "Profile 2",
             color = 0x00FF00,
-            avatar = Avatar.Monogram(value = "AB"),
+            avatar = Avatar.Monogram(
+                accountId = PROFILE_ID_2,
+                value = "AB",
+            ),
         )
     }
 }

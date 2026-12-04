@@ -553,6 +553,12 @@
             android:title="@string/global_settings_privacy_hide_timezone"
             />
 
+        <CheckBoxPreference
+            android:key="privacy_incognito_keyboard"
+            android:summary="@string/global_settings_privacy_incognito_keyboard_detail"
+            android:title="@string/global_settings_privacy_incognito_keyboard"
+            />
+
     </PreferenceScreen>
 
     <PreferenceScreen
@@ -599,5 +605,10 @@
             android:title="@string/debug_open_secret_debug_screen" />
 
     </PreferenceScreen>
+
+    <Preference
+        android:icon="@drawable/ic_remote_feature_flag"
+        android:key="remote_feature_flag"
+        android:title="@string/remote_feature_flag_preferences"/>
 
 </PreferenceScreen>

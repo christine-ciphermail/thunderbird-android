@@ -2,23 +2,25 @@ package app.k9mail.feature.account.oauth.data
 
 import app.k9mail.feature.account.common.domain.entity.AuthorizationState
 import net.openid.appauth.AuthState
-import net.thunderbird.core.logging.legacy.Log
+import net.thunderbird.components.core.logging.Logger
 import org.json.JSONException
 
-fun AuthState.toAuthorizationState(): AuthorizationState {
+private const val TAG = "AuthStateExtension"
+
+fun AuthState.toAuthorizationState(logger: Logger): AuthorizationState {
     return try {
         AuthorizationState(value = jsonSerializeString())
     } catch (e: JSONException) {
-        Log.e(e, "Error serializing AuthorizationState")
+        logger.error(tag = TAG, throwable = e) { "Error serializing AuthorizationState" }
         AuthorizationState()
     }
 }
 
-fun AuthorizationState.toAuthState(): AuthState {
+fun AuthorizationState.toAuthState(logger: Logger): AuthState {
     return try {
         value?.let { AuthState.jsonDeserialize(it) } ?: AuthState()
     } catch (e: JSONException) {
-        Log.e(e, "Error deserializing AuthorizationState")
+        logger.error(tag = TAG, throwable = e) { "Error deserializing AuthorizationState" }
         AuthState()
     }
 }

@@ -91,12 +91,11 @@
     <!--Shown in place of the subject when a message has no subject. Showing this in parentheses is customary.-->
     <string name="general_no_subject">(Inget ämne)</string>
     <string name="general_no_sender">Ingen avsändare</string>
-    <string name="status_loading_more">Läser in meddelanden\u2026</string>
+    <string name="status_loading_more">Läser in meddelanden…</string>
     <string name="status_network_error">Anslutningsfel</string>
     <string name="status_invalid_id_error">Meddelandet hittades inte</string>
     <string name="status_loading_error">Inläsningsfel av meddelande</string>
-    <string name="load_more_messages_fmt">Läs in ytterligare
-    upp till <xliff:g id="messages_to_load">%d</xliff:g></string>
+    <string name="load_more_messages_fmt">Läs in ytterligare upp till <xliff:g id="messages_to_load">%d</xliff:g></string>
     <string name="size_format_gigabytes">%.1f GB</string>
     <string name="size_format_megabytes">%.1f MB</string>
     <string name="size_format_kilobytes">%.1f kB</string>
@@ -174,7 +173,7 @@
     <!--Displayed in the message view screen in front of the number of additional recipients (the ones that are not displayed).-->
     <string name="message_view_additional_recipient_prefix">+</string>
     <!--Displayed in the message view screen if the message was addressed to the user. Make sure this works with 'message_view_recipient_prefix'. In English it's "to me".-->
-    <string name="message_view_me_text">mig</string>
+    <string name="message_view_to_me_text">mig</string>
     <!--Text of the button that is displayed below the message header when the message body references one or more remote images-->
     <string name="message_view_show_remote_images_action">Visa fjärrbilder</string>
     <string name="message_view_no_viewer">Kan inte hitta visare för <xliff:g id="mimetype">%s</xliff:g>.</string>
@@ -324,29 +323,29 @@
     <string name="account_settings_show_pictures_only_from_contacts">Från kontakter</string>
     <string name="account_settings_show_pictures_always">Från vem som helst</string>
     <string name="account_settings_composition">Skickar e-post</string>
-    <string name="account_settings_default_quoted_text_shown_label">Citera meddelande när du svarar</string>
-    <string name="account_settings_default_quoted_text_shown_summary">Inkludera orginalmeddelandet i ditt svar.</string>
-    <string name="account_settings_reply_after_quote_label">Skriv svar efter citerat meddelande</string>
-    <string name="account_settings_reply_after_quote_summary">Originalmeddelandet kommer att visas ovanför ditt svar.</string>
-    <string name="account_settings_strip_signature_label">Avlägsna signaturer vid svar</string>
+    <string name="account_settings_default_quoted_text_shown_label">Citera meddelandet när du svarar</string>
+    <string name="account_settings_default_quoted_text_shown_summary">Inkludera det ursprungliga meddelandet i ditt svar.</string>
+    <string name="account_settings_reply_after_quote_label">Svar efter citerad text</string>
+    <string name="account_settings_reply_after_quote_summary">Det ursprungliga meddelandet kommer att visas ovanför ditt svar.</string>
+    <string name="account_settings_strip_signature_label">Ta bort signaturer vid svar</string>
     <string name="account_settings_strip_signature_summary">Signaturer kommer att tas bort från citerade meddelanden</string>
     <string name="account_settings_message_format_label">Meddelandeformat</string>
-    <string name="account_settings_message_format_text">Oformaterad text (ta bort bilder och formatering)</string>
-    <string name="account_settings_message_format_html">HTML (bilder och formatering behålls)</string>
-    <string name="account_settings_message_format_auto">Automatiskt</string>
-    <string name="account_settings_always_show_cc_bcc_label">Visa alltid kopia/blindkopia</string>
+    <string name="account_settings_message_format_text">Vanlig text (ta bort bilder och formatering)</string>
+    <string name="account_settings_message_format_html">HTML (behåll bilder och formatering)</string>
+    <string name="account_settings_message_format_auto">Automatisk</string>
+    <string name="account_settings_always_show_cc_bcc_label">Visa alltid Cc/Bcc</string>
     <string name="account_settings_message_read_receipt_label">Läskvitto</string>
-    <string name="account_settings_message_read_receipt_summary">Begär alltid läskvitto</string>
-    <string name="account_settings_quote_style_label">Utseende på citat vid svar</string>
+    <string name="account_settings_message_read_receipt_summary">Begär alltid ett läskvitto</string>
+    <string name="account_settings_quote_style_label">Stil för citering vid svar</string>
     <string name="account_settings_quote_style_prefix">Prefix (som Gmail)</string>
-    <string name="account_settings_quote_style_header">Rubriker (som Outlook)</string>
-    <string name="account_settings_upload_sent_messages_label">Skicka skickade meddelanden</string>
+    <string name="account_settings_quote_style_header">Rubrik (som Outlook)</string>
+    <string name="account_settings_upload_sent_messages_label">Ladda upp skickade meddelanden</string>
     <string name="account_settings_upload_sent_messages_summary">Ladda upp meddelanden till mappen Skickat efter sändning</string>
     <string name="account_settings_general_title">Allmänna inställningar</string>
     <string name="account_settings_reading_mail">Läser e-post</string>
     <string name="account_settings_sync">E-posthämtning</string>
     <string name="account_settings_folders">Mappar</string>
-    <string name="account_settings_quote_prefix_label">Citatprefix</string>
+    <string name="account_settings_quote_prefix_label">Prefix för citerad text</string>
     <string name="account_settings_crypto">Ände-till-ände-kryptering</string>
     <string name="account_settings_crypto_app">Aktivera OpenPGP-stöd</string>
     <string name="account_settings_crypto_app_select_title">Välj OpenPGP-app</string>
@@ -358,7 +357,7 @@
     <string name="account_settings_crypto_encrypt_all_drafts_on">Alla utkast kommer att lagras krypterade</string>
     <string name="account_settings_crypto_encrypt_all_drafts_off">Kryptera utkast endast om kryptering är aktiverad</string>
     <string name="account_settings_mail_check_frequency_label">Frekvens för mappkontroll</string>
-    <string name="account_settings_mail_display_count_label">Mappstorlek lokalt</string>
+    <string name="account_settings_mail_display_count_label">Storlek på lokal mapp</string>
     <string name="account_settings_autodownload_message_size_label">Hämta meddelanden upp till</string>
     <string name="account_settings_autodownload_message_size_1">1 KiB</string>
     <string name="account_settings_autodownload_message_size_2">2 KiB</string>
@@ -374,20 +373,20 @@
     <string name="account_settings_autodownload_message_size_2048">2 MiB</string>
     <string name="account_settings_autodownload_message_size_5120">5 MiB</string>
     <string name="account_settings_autodownload_message_size_10240">10 MiB</string>
-    <string name="account_settings_autodownload_message_size_any">Ingen gräns</string>
+    <string name="account_settings_autodownload_message_size_any">valfri storlek (ingen gräns)</string>
     <string name="account_settings_message_age_label">Synkronisera meddelanden från</string>
     <string name="account_settings_message_age_any">När som helst (ingen gräns)</string>
     <string name="account_settings_message_age_0">idag</string>
-    <string name="account_settings_message_age_1">senaste 2 dagarna</string>
-    <string name="account_settings_message_age_2">senaste 3 dagarna</string>
-    <string name="account_settings_message_age_7">senaste veckan</string>
-    <string name="account_settings_message_age_14">senaste 2 veckorna</string>
-    <string name="account_settings_message_age_21">senaste tre veckorna</string>
-    <string name="account_settings_message_age_1_month">senaste månaden</string>
-    <string name="account_settings_message_age_2_months">senaste 2 månaderna</string>
-    <string name="account_settings_message_age_3_months">senaste 3 månaderna</string>
-    <string name="account_settings_message_age_6_months">senaste 6 månaderna</string>
-    <string name="account_settings_message_age_1_year">senaste året</string>
+    <string name="account_settings_message_age_1">de senaste 2 dagarna</string>
+    <string name="account_settings_message_age_2">de senaste 3 dagarna</string>
+    <string name="account_settings_message_age_7">den senaste veckan</string>
+    <string name="account_settings_message_age_14">de senaste 2 veckorna</string>
+    <string name="account_settings_message_age_21">de senaste 3 veckorna</string>
+    <string name="account_settings_message_age_1_month">den senaste månaden</string>
+    <string name="account_settings_message_age_2_months">de senaste 2 månaderna</string>
+    <string name="account_settings_message_age_3_months">de senaste 3 månaderna</string>
+    <string name="account_settings_message_age_6_months">de senaste 6 månaderna</string>
+    <string name="account_settings_message_age_1_year">det senaste året</string>
     <string name="account_settings_sync_remote_deletetions_label">Synkronisera fjärrborttagning</string>
     <string name="account_settings_sync_remote_deletetions_summary">Ta bort meddelanden när de tas bort från servern</string>
     <string name="account_settings_openpgp_missing">Saknade OpenPGP-app - har den avinstallerats?</string>
@@ -424,10 +423,10 @@
     <string name="account_settings_notification_light_cyan">Cyan</string>
     <string name="account_settings_notification_light_magenta">Magenta</string>
     <string name="account_settings_composition_title">Inställningar för meddelandekomponering</string>
-    <string name="account_settings_composition_label">Standardinställningar</string>
-    <string name="account_settings_composition_summary">Standardinställningar för avsändare, blindkopia och signatur</string>
+    <string name="account_settings_composition_label">Standardinställningar för komposition</string>
+    <string name="account_settings_composition_summary">Ställ in standardvärden för Från, Hemlig kopia (Bcc) och signatur</string>
     <string name="account_settings_identities_label">Hantera identiteter</string>
-    <string name="account_settings_identities_summary">Ställ in alternativa avsändaradresser och signaturer</string>
+    <string name="account_settings_identities_summary">Ställ in alternativa ”Från”-adresser och signaturer</string>
     <string name="manage_identities_title">Hantera identiteter</string>
     <string name="manage_identities_context_menu_title">Hantera identitet</string>
     <string name="edit_identity_title">Redigera identitet</string>
@@ -479,7 +478,7 @@
     <string name="account_delete_dlg_title">Ta bort konto</string>
     <string name="folder_list_filter_hint">Mappnamn innehåller</string>
     <string name="account_settings_signature__location_label">Placering av signatur</string>
-    <string name="account_settings_signature__location_before_quoted_text">Före citerat meddelande </string>
+    <string name="account_settings_signature__location_before_quoted_text">Före citerat meddelande</string>
     <string name="account_settings_signature__location_after_quoted_text">Efter citerat meddelande</string>
     <string name="setting_theme_global">Använd apptema</string>
     <string name="setting_theme_dark">Mörkt</string>
@@ -521,8 +520,6 @@
     <string name="show_unified_inbox_title">Visa samlad inkorg</string>
     <string name="show_starred_count_title">Visa antalet stjärnmarkerade</string>
     <string name="integrated_inbox_title">Samlad inkorg</string>
-    <string name="integrated_inbox_detail">Alla meddelanden i samlade mappar</string>
-    <string name="folder_settings_include_in_integrated_inbox_label">Förena</string>
     <string name="account_settings_no_folder_selected">Inga</string>
     <string name="account_settings_automatic_special_folder">Automatisk (%s)</string>
     <string name="font_size_settings_title">Teckenstorlek</string>
@@ -778,12 +775,7 @@
     <string name="ac_transfer_finish">För att slutföra, öppna meddelandet på din andra enhet och ange inställningskoden.</string>
     <string name="ac_transfer_show_code">Visa inställningskod</string>
     <string name="ac_transfer_msg_subject">Autocrypt-inställningsmeddelande</string>
-    <string name="ac_transfer_msg_body">Detta meddelande innehåller all information för att överföra dina Autocrypt-inställningar tillsammans med din hemliga nyckel säkert från din ursprungliga enhet.
-
-För att ställa in din nya enhet för Autocrypt, följ instruktionerna som bör presenteras av din nya enhet.
-
-Du kan behålla detta meddelande och använda det som en säkerhetskopia för din hemliga nyckel. Om du vill göra det ska du skriva ner lösenordet och lagra det säkert.
-</string>
+    <string name="ac_transfer_msg_body">Detta meddelande innehåller all information för att överföra dina Autocrypt-inställningar tillsammans med din hemliga nyckel säkert från din ursprungliga enhet. För att ställa in din nya enhet för Autocrypt, följ instruktionerna som bör presenteras av din nya enhet. Du kan behålla detta meddelande och använda det som en säkerhetskopia för din hemliga nyckel. Om du vill göra det ska du skriva ner lösenordet och lagra det säkert.</string>
     <string name="ac_transfer_error_send">Ett fel uppstod under tiden meddelandet skickades. Kontrollera din nätverksanslutning och utgående serverkonfiguration.</string>
     <string name="switch_on">På</string>
     <string name="switch_off">Av</string>
@@ -955,4 +947,23 @@ Du kan behålla detta meddelande och använda det som en säkerhetskopia för di
     <string name="animation_setting_on">På</string>
     <string name="animation_setting_off">Av</string>
     <string name="animation_setting_follow_system">Använd systemstandard</string>
+    <string name="camera_capture_lost">Den tagna bilden gick förlorad eftersom appen stängdes. Försök igen.</string>
+    <string name="global_settings_privacy_incognito_keyboard">Inkognito-tangentbord</string>
+    <string name="global_settings_privacy_incognito_keyboard_detail">Be tangentbordet att inte lära sig från vad du skriver när du skriver meddelanden</string>
+    <string name="account_settings_signature_html_label">HTML-signatur</string>
+    <string name="account_settings_signature_is_html_label">Spara signatur som HTML</string>
+    <string name="account_settings_signature_is_html_summary">Tolka signaturen som HTML. Skript och händelsehanterare kommer att tas bort av säkerhetsskäl.</string>
+    <string name="account_settings_signature_preview">Förhandsgranskning av signatur</string>
+    <string name="account_settings_signature_clear_label">Rensa signatur</string>
+    <string name="sort_by_indicator">•</string>
+    <string name="message_compose_encrypting_message">Krypterar meddelande…</string>
+    <string name="message_view_from_me_text">mig</string>
+    <string name="account_settings_signature_preview_empty">Förhandsgranskningen av din signatur visas här</string>
+    <string name="error_no_contact_provider">Ingen kontaktapp hittades. Installera en kontaktapp för att lägga till den här adressen.</string>
+    <string name="remote_feature_flag_preferences">Fjärrstyrda funktionsflaggor</string>
+    <string name="account_setup_visibility_and_syncing">Synkronisering och push för mappar</string>
+    <string name="account_settings_folder_sync_and_push">Synkronisering och push för mappar</string>
+    <string name="account_settings_fetching_and_data_limits">Hämtning och databegränsningar</string>
+    <string name="account_settings_sync_and_notifications">Synkronisering och aviseringar</string>
+    <string name="account_settings_folder_visibility">Mappsynlighet</string>
 </resources>

@@ -16,7 +16,6 @@ android {
 dependencies {
     implementation(projects.core.common)
     implementation(projects.core.ui.compose.common)
-    implementation(projects.core.ui.compose.designsystem)
 
     implementation(projects.mail.common)
 
@@ -25,7 +24,6 @@ dependencies {
     implementation(libs.appauth)
     implementation(libs.jetbrains.compose.material3)
 
-    testImplementation(projects.core.logging.testing)
     testImplementation(projects.core.ui.compose.testing)
 
     testImplementation(libs.mockito.kotlin)

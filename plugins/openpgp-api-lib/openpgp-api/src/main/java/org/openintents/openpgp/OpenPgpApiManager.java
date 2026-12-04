@@ -12,7 +12,7 @@ import androidx.core.content.IntentCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 
-import net.thunderbird.core.logging.legacy.Log;
+import net.thunderbird.components.core.logging.Logger;
 import org.openintents.openpgp.util.OpenPgpApi;
 import org.openintents.openpgp.util.OpenPgpApi.IOpenPgpCallback;
 import org.openintents.openpgp.util.OpenPgpProviderUtil;
@@ -21,6 +21,8 @@ import org.openintents.openpgp.util.OpenPgpServiceConnection.OnBound;
 
 
 public class OpenPgpApiManager implements DefaultLifecycleObserver {
+    private static final String TAG = "OpenPgpApiManager";
+
     private final Context context;
 
     @Nullable
@@ -32,10 +34,12 @@ public class OpenPgpApiManager implements DefaultLifecycleObserver {
     private OpenPgpApi openPgpApi;
     private PendingIntent userInteractionPendingIntent;
     private OpenPgpProviderState openPgpProviderState = OpenPgpProviderState.UNCONFIGURED;
+    private final Logger logger;
 
     @SuppressWarnings("this-escape")
-    public OpenPgpApiManager(Context context, LifecycleOwner lifecycleOwner) {
+    public OpenPgpApiManager(Context context, LifecycleOwner lifecycleOwner, Logger logger) {
         this.context = context;
+        this.logger = logger;
 
         lifecycleOwner.getLifecycle().addObserver(this);
     }
@@ -88,13 +92,13 @@ public class OpenPgpApiManager implements DefaultLifecycleObserver {
         openPgpServiceConnection = new OpenPgpServiceConnection(context, openPgpProvider, new OnBound() {
             @Override
             public void onBound(IOpenPgpService2 service) {
-                openPgpApi = new OpenPgpApi(context, service);
+                openPgpApi = new OpenPgpApi(context, service, logger);
                 refreshConnection();
             }
 
             @Override
             public void onError(Exception e) {
-                Log.e(e, "error connecting to crypto provider!");
+                logger.error(TAG, e, () -> "error connecting to crypto provider!");
                 setOpenPgpProviderState(OpenPgpProviderState.ERROR);
                 callbackOpenPgpProviderError(OpenPgpProviderError.ConnectionFailed);
             }
@@ -120,7 +124,10 @@ public class OpenPgpApiManager implements DefaultLifecycleObserver {
 
         if (!openPgpServiceConnection.isBound()) {
             userInteractionPendingIntent = null;
-            Log.d("attempting to bind to openpgp provider: %s (%s)", openPgpProvider, openPgpServiceConnection);
+            String provider = openPgpProvider;
+            OpenPgpServiceConnection serviceConnection = openPgpServiceConnection;
+            logger.debug(TAG, null, () ->
+                    "attempting to bind to openpgp provider: " + provider + " (" + serviceConnection + ")");
             openPgpServiceConnection.bindToService();
             return;
         }
@@ -178,7 +185,8 @@ public class OpenPgpApiManager implements DefaultLifecycleObserver {
     private void setOpenPgpProviderState(OpenPgpProviderState state) {
         boolean statusChanged = openPgpProviderState != state;
         if (statusChanged) {
-            Log.d("callback provider status changed from %s to %s", openPgpProviderState, state);
+            OpenPgpProviderState oldState = openPgpProviderState;
+            logger.debug(TAG, null, () -> "callback provider status changed from " + oldState + " to " + state);
             openPgpProviderState = state;
             if (callback != null) {
                 callback.onOpenPgpProviderStatusChanged();
@@ -187,7 +195,7 @@ public class OpenPgpApiManager implements DefaultLifecycleObserver {
     }
 
     private void handleOpenPgpError(@Nullable OpenPgpError error) {
-        Log.e("OpenPGP Api error: %s", error);
+        logger.error(TAG, null, () -> "OpenPGP Api error: " + error);
 
         if (error != null && error.getErrorId() == OpenPgpError.INCOMPATIBLE_API_VERSIONS) {
             callbackOpenPgpProviderError(OpenPgpProviderError.VersionIncompatible);
@@ -199,7 +207,7 @@ public class OpenPgpApiManager implements DefaultLifecycleObserver {
     }
 
     private void callbackOpenPgpProviderError(OpenPgpProviderError providerError) {
-        Log.d("callback provider connection error %s", providerError);
+        logger.debug(TAG, null, () -> "callback provider connection error " + providerError);
         if (callback != null) {
             callback.onOpenPgpProviderError(providerError);
         }
@@ -213,9 +221,13 @@ public class OpenPgpApiManager implements DefaultLifecycleObserver {
         openPgpServiceConnection = null;
     }
 
+    public Logger getLogger() {
+        return logger;
+    }
+
     public OpenPgpApi getOpenPgpApi() {
         if (openPgpServiceConnection == null || !openPgpServiceConnection.isBound()) {
-            Log.e("Obtained OpenPgpApi object, but service is not bound! Inconsistent state?");
+            logger.error(TAG, null, () -> "Obtained OpenPgpApi object, but service is not bound! Inconsistent state?");
         }
         return openPgpApi;
     }

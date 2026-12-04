@@ -1,11 +1,13 @@
 package net.thunderbird.feature.mail.message.list.internal.ui.component.template
 
 import androidx.compose.animation.core.snap
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,7 +24,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import net.thunderbird.core.ui.compose.theme2.MainTheme
+import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.feature.mail.message.list.internal.ui.component.MessageListItem
 import net.thunderbird.feature.mail.message.list.internal.ui.component.organism.MessageListFooter
 import net.thunderbird.feature.mail.message.list.internal.ui.component.organism.MessageListSwipeableItem
@@ -52,11 +54,12 @@ internal fun MessageListScope.MessageList(
     LazyColumn(
         modifier = modifier.testTag(TEST_TAG_MESSAGE_LIST_ROOT),
         state = listState,
-        contentPadding = PaddingValues(bottom = MainTheme.sizes.large),
+        contentPadding = PaddingValues(bottom = BoltTheme.sizes.large),
     ) {
         items(
             items = state.messages,
             key = { message -> message.id },
+            contentType = { message -> message.state },
         ) { message ->
             val messageSwipeActions = swipeActions[message.account.id]
             val preferences = state.preferences ?: return@items
@@ -94,12 +97,16 @@ internal fun MessageListScope.MessageList(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun rememberMessageListLazyState(
     state: MessageListState,
     dispatchEvent: (MessageListEvent) -> Unit,
 ): LazyListState {
-    val listState = rememberLazyListState()
+    // expand the window of eagerly rendered list items to reduce scrolling jank
+    val listState = rememberLazyListState(
+        cacheWindow = LazyLayoutCacheWindow(aheadFraction = 0.5f, behindFraction = 0.5f),
+    )
     val latestPaging by rememberUpdatedState(state.metadata.paging)
 
     LaunchedEffect(listState, state.metadata.folder?.id) {

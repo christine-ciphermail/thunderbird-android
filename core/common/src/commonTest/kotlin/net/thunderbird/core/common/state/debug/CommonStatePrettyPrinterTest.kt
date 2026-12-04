@@ -12,14 +12,15 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import net.thunderbird.components.core.logging.LogLevel
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.core.common.state.StateMachine
 import net.thunderbird.core.common.state.debug.StatePrettyPrinterVocabulary.STATE_HISTORY_DUMP_BEGIN
 import net.thunderbird.core.common.state.debug.StatePrettyPrinterVocabulary.STATE_HISTORY_DUMP_END
 import net.thunderbird.core.common.state.debug.StatePrettyPrinterVocabulary.STATE_HISTORY_STATE_SEPARATOR
-import net.thunderbird.core.logging.LogLevel
-import net.thunderbird.core.logging.testing.TestLogger
 import org.junit.Test
 
+@Suppress("LargeClass")
 class CommonStatePrettyPrinterTest {
     private val logger = TestLogger()
 
@@ -416,7 +417,8 @@ class CommonStatePrettyPrinterTest {
             transform { transitions -> transitions.map { it.trim().lines().first() } }
                 .containsExactly(
                     "Idle ${StatePrettyPrinterVocabulary.STATE_CHANGE_MARKER} Loading  event=Start",
-                    "Loading ${StatePrettyPrinterVocabulary.STATE_NO_CHANGE_MARKER} Loading  event=UpdateProgress  +200ms",
+                    "Loading ${StatePrettyPrinterVocabulary.STATE_NO_CHANGE_MARKER} Loading  " +
+                        "event=UpdateProgress  +200ms",
                     "Loading ${StatePrettyPrinterVocabulary.STATE_CHANGE_MARKER} Done  event=Finish  +300ms",
                 )
         }

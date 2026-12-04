@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.ciphermail.smime.api.SmimeCertificateInfo
@@ -25,10 +26,11 @@ import com.fsck.k9.message.AutocryptStatusInteractor.RecipientAutocryptStatusTyp
 import com.fsck.k9.message.ComposePgpEnableByDefaultDecider
 import com.fsck.k9.message.ComposePgpInlineDecider
 import com.fsck.k9.view.RecipientSelectView.Recipient
-import kotlin.test.assertNotNull
-import net.thunderbird.core.android.account.LegacyAccountDto
+import net.thunderbird.core.android.account.LegacyAccount
+import net.thunderbird.core.android.testing.RobolectricPendingWorkRule
 import org.junit.Before
 import org.junit.Ignore
+import org.junit.Rule
 import org.junit.Test
 import org.koin.test.inject
 import org.mockito.ArgumentMatchers.eq
@@ -43,16 +45,16 @@ import org.openintents.openpgp.OpenPgpApiManager
 import org.openintents.openpgp.OpenPgpApiManager.OpenPgpApiManagerCallback
 import org.openintents.openpgp.OpenPgpApiManager.OpenPgpProviderState
 import org.openintents.openpgp.util.OpenPgpApi
-import org.robolectric.Robolectric
-import org.robolectric.annotation.LooperMode
 
 private val TO_ADDRESS = Address("to@domain.example")
 private val CC_ADDRESS = Address("cc@domain.example")
 private const val CRYPTO_PROVIDER = "crypto_provider"
 private const val CRYPTO_KEY_ID = 123L
 
-@LooperMode(LooperMode.Mode.LEGACY)
 class RecipientPresenterTest : K9RobolectricTest() {
+    @get:Rule
+    val pendingWork = RobolectricPendingWorkRule()
+
     private val openPgpApiManager = mock<OpenPgpApiManager> {
         on { openPgpProviderState } doReturn OpenPgpProviderState.UNCONFIGURED
         on { setOpenPgpProvider(any(), any()) } doAnswer { invocation ->
@@ -60,7 +62,7 @@ class RecipientPresenterTest : K9RobolectricTest() {
         }
     }
     private val recipientMvpView = mock<RecipientMvpView>()
-    private val account = mock<LegacyAccountDto>()
+    private val account = mock<LegacyAccount>()
     private val composePgpInlineDecider = mock<ComposePgpInlineDecider>()
     private val composePgpEnableByDefaultDecider = mock<ComposePgpEnableByDefaultDecider>()
     private val autocryptStatusInteractor = mock<AutocryptStatusInteractor>()
@@ -73,8 +75,6 @@ class RecipientPresenterTest : K9RobolectricTest() {
 
     @Before
     fun setUp() {
-        Robolectric.getBackgroundThreadScheduler().pause()
-
         recipientPresenter = RecipientPresenter(
             ApplicationProvider.getApplicationContext(),
             mock(),
@@ -98,7 +98,7 @@ class RecipientPresenterTest : K9RobolectricTest() {
         }
 
         recipientPresenter.initFromReplyToMessage(message, false)
-        runBackgroundTask()
+        pendingWork.runNextTask()
 
         verify(recipientMvpView).addRecipients(eq(RecipientType.TO), eq(Recipient(TO_ADDRESS)))
     }
@@ -113,8 +113,8 @@ class RecipientPresenterTest : K9RobolectricTest() {
         }
 
         recipientPresenter.initFromReplyToMessage(message, true)
-        runBackgroundTask()
-        runBackgroundTask()
+        pendingWork.runNextTask()
+        pendingWork.runNextTask()
 
         verify(recipientMvpView).addRecipients(eq(RecipientType.TO), eq(Recipient(TO_ADDRESS)))
         verify(recipientMvpView).addRecipients(eq(RecipientType.CC), eq(Recipient(CC_ADDRESS)))
@@ -140,7 +140,7 @@ class RecipientPresenterTest : K9RobolectricTest() {
 
         recipientPresenter.asyncUpdateCryptoStatus()
 
-        assertNotNull(recipientPresenter.currentCachedCryptoStatus) { status ->
+        assertThat(recipientPresenter.currentCachedCryptoStatus).isNotNull().given { status ->
             assertThat(status.displayType).isEqualTo(CryptoStatusDisplayType.UNCONFIGURED)
             assertThat(status.specialModeDisplayType).isEqualTo(CryptoSpecialModeDisplayType.NONE)
             assertThat(status.attachErrorStateOrNull).isNull()
@@ -153,7 +153,7 @@ class RecipientPresenterTest : K9RobolectricTest() {
     fun getCurrentCryptoStatus_withCryptoProvider() {
         setupCryptoProvider(noRecipientsAutocryptResult)
 
-        assertNotNull(recipientPresenter.currentCachedCryptoStatus) { status ->
+        assertThat(recipientPresenter.currentCachedCryptoStatus).isNotNull().given { status ->
             assertThat(status.displayType).isEqualTo(CryptoStatusDisplayType.UNAVAILABLE)
             assertThat(status.isProviderStateOk()).isTrue()
             assertThat(status.isOpenPgpConfigured).isTrue()
@@ -169,7 +169,7 @@ class RecipientPresenterTest : K9RobolectricTest() {
 
         setupCryptoProvider(recipientAutocryptStatus)
 
-        assertNotNull(recipientPresenter.currentCachedCryptoStatus) { status ->
+        assertThat(recipientPresenter.currentCachedCryptoStatus).isNotNull().given { status ->
             assertThat(status.displayType).isEqualTo(CryptoStatusDisplayType.AVAILABLE)
             assertThat(status.isProviderStateOk()).isTrue()
             assertThat(status.isOpenPgpConfigured).isTrue()
@@ -185,7 +185,7 @@ class RecipientPresenterTest : K9RobolectricTest() {
 
         setupCryptoProvider(recipientAutocryptStatus)
 
-        assertNotNull(recipientPresenter.currentCachedCryptoStatus) { status ->
+        assertThat(recipientPresenter.currentCachedCryptoStatus).isNotNull().given { status ->
             assertThat(status.displayType).isEqualTo(CryptoStatusDisplayType.AVAILABLE)
             assertThat(status.isProviderStateOk()).isTrue()
             assertThat(status.isOpenPgpConfigured).isTrue()
@@ -201,7 +201,7 @@ class RecipientPresenterTest : K9RobolectricTest() {
 
         setupCryptoProvider(recipientAutocryptStatus)
 
-        assertNotNull(recipientPresenter.currentCachedCryptoStatus) { status ->
+        assertThat(recipientPresenter.currentCachedCryptoStatus).isNotNull().given { status ->
             assertThat(status.displayType).isEqualTo(CryptoStatusDisplayType.UNAVAILABLE)
             assertThat(status.isProviderStateOk()).isTrue()
             assertThat(status.isOpenPgpConfigured).isTrue()
@@ -217,9 +217,9 @@ class RecipientPresenterTest : K9RobolectricTest() {
 
         setupCryptoProvider(recipientAutocryptStatus)
         recipientPresenter.onCryptoModeChanged(CryptoMode.CHOICE_ENABLED)
-        runBackgroundTask()
+        pendingWork.runNextTask()
 
-        assertNotNull(recipientPresenter.currentCachedCryptoStatus) { status ->
+        assertThat(recipientPresenter.currentCachedCryptoStatus).isNotNull().given { status ->
             assertThat(status.displayType).isEqualTo(CryptoStatusDisplayType.ENABLED_ERROR)
             assertThat(status.isProviderStateOk()).isTrue()
             assertThat(status.isOpenPgpConfigured).isTrue()
@@ -235,9 +235,9 @@ class RecipientPresenterTest : K9RobolectricTest() {
 
         setupCryptoProvider(recipientAutocryptStatus)
         recipientPresenter.onCryptoModeChanged(CryptoMode.CHOICE_DISABLED)
-        runBackgroundTask()
+        pendingWork.runNextTask()
 
-        assertNotNull(recipientPresenter.currentCachedCryptoStatus) { status ->
+        assertThat(recipientPresenter.currentCachedCryptoStatus).isNotNull().given { status ->
             assertThat(status.displayType).isEqualTo(CryptoStatusDisplayType.AVAILABLE)
             assertThat(status.isProviderStateOk()).isTrue()
             assertThat(status.isOpenPgpConfigured).isTrue()
@@ -253,9 +253,9 @@ class RecipientPresenterTest : K9RobolectricTest() {
 
         setupCryptoProvider(recipientAutocryptStatus)
         recipientPresenter.onCryptoModeChanged(CryptoMode.CHOICE_ENABLED)
-        runBackgroundTask()
+        pendingWork.runNextTask()
 
-        assertNotNull(recipientPresenter.currentCachedCryptoStatus) { status ->
+        assertThat(recipientPresenter.currentCachedCryptoStatus).isNotNull().given { status ->
             assertThat(status.displayType).isEqualTo(CryptoStatusDisplayType.ENABLED)
             assertThat(status.isProviderStateOk()).isTrue()
             assertThat(status.isOpenPgpConfigured).isTrue()
@@ -267,9 +267,9 @@ class RecipientPresenterTest : K9RobolectricTest() {
         setupCryptoProvider(noRecipientsAutocryptResult)
 
         recipientPresenter.onMenuSetSignOnly(true)
-        runBackgroundTask()
+        pendingWork.runNextTask()
 
-        assertNotNull(recipientPresenter.currentCachedCryptoStatus) { status ->
+        assertThat(recipientPresenter.currentCachedCryptoStatus).isNotNull().given { status ->
             assertThat(status.displayType).isEqualTo(CryptoStatusDisplayType.SIGN_ONLY)
             assertThat(status.isProviderStateOk()).isTrue()
             assertThat(status.isOpenPgpConfigured).isTrue()
@@ -282,9 +282,9 @@ class RecipientPresenterTest : K9RobolectricTest() {
         setupCryptoProvider(noRecipientsAutocryptResult)
 
         recipientPresenter.onMenuSetPgpInline(true)
-        runBackgroundTask()
+        pendingWork.runNextTask()
 
-        assertNotNull(recipientPresenter.currentCachedCryptoStatus) { status ->
+        assertThat(recipientPresenter.currentCachedCryptoStatus).isNotNull().given { status ->
             assertThat(status.displayType).isEqualTo(CryptoStatusDisplayType.UNAVAILABLE)
             assertThat(status.isProviderStateOk()).isTrue()
             assertThat(status.isPgpInlineModeEnabled).isTrue()
@@ -349,14 +349,10 @@ class RecipientPresenterTest : K9RobolectricTest() {
         verify(recipientMvpView).showCryptoStatus(CryptoStatusDisplayType.ENABLED_ERROR)
     }
 
-    private fun runBackgroundTask() {
-        assertThat(Robolectric.getBackgroundThreadScheduler().runOneTask()).isTrue()
-    }
-
     private fun setupCryptoProvider(autocryptStatusResult: RecipientAutocryptStatus) {
         stubbing(account) {
             on { openPgpProvider } doReturn CRYPTO_PROVIDER
-            on { isOpenPgpProviderConfigured } doReturn true
+            on { isOpenPgpProviderConfigured() } doReturn true
             on { openPgpKey } doReturn CRYPTO_KEY_ID
         }
 
@@ -374,6 +370,6 @@ class RecipientPresenterTest : K9RobolectricTest() {
         }
 
         openPgpApiManagerCallback!!.onOpenPgpProviderStatusChanged()
-        runBackgroundTask()
+        pendingWork.runNextTask()
     }
 }

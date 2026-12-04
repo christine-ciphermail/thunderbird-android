@@ -2,9 +2,9 @@ package net.thunderbird.feature.account.settings.impl.domain.usecase
 
 import com.eygraber.uri.Uri
 import java.io.IOException
+import net.thunderbird.components.core.outcome.Outcome
 import net.thunderbird.core.file.MimeType
 import net.thunderbird.core.file.MimeTypeResolver
-import net.thunderbird.core.outcome.Outcome
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.avatar.Avatar
 import net.thunderbird.feature.account.avatar.AvatarImageRepository
@@ -33,7 +33,12 @@ internal class UpdateAvatarImage(
 
         return try {
             val storedUri = repository.update(accountId, imageUri)
-            Outcome.Success(Avatar.Image(uri = storedUri.toString()))
+            Outcome.Success(
+                Avatar.Image(
+                    accountId = accountId,
+                    uri = storedUri.toString(),
+                ),
+            )
         } catch (e: IOException) {
             Outcome.Failure(
                 error = AccountSettingError.StorageError("Failed to store avatar image"),

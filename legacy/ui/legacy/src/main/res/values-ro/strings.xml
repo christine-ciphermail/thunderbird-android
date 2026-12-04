@@ -92,7 +92,7 @@
     <!--Shown in place of the subject when a message has no subject. Showing this in parentheses is customary.-->
     <string name="general_no_subject">(Fără subiect)</string>
     <string name="general_no_sender">Fără expeditor</string>
-    <string name="status_loading_more">Se încarcă mesajele\u2026</string>
+    <string name="status_loading_more">Se încarcă mesajele…</string>
     <string name="status_network_error">Eroare de conectare</string>
     <string name="status_invalid_id_error">Mesajul nu a fost găsit</string>
     <string name="status_loading_error">Eroare la încărcarea mesajului</string>
@@ -124,7 +124,7 @@
     <string name="notification_notify_error_title">Eroare de notificare</string>
     <!--Body of an error notification that is displayed when creating a notification for a new message has failed-->
     <string name="notification_notify_error_text">S-a produs o eroare în timpul încercării de a crea o notificare de sistem pentru un mesaj nou. Motivul este cel mai probabil lipsa unui sunet de notificare.\n\nApasă pentru a deschide setările de notificare.</string>
-    <string name="notification_bg_sync_ticker">Se verifică emailul: <xliff:g id="account">%1$s</xliff:g>:<xliff:g id="folder">%2$s</xliff:g></string>
+    <string name="notification_bg_sync_ticker">Se verifică corespondența: <xliff:g id="account">%1$s</xliff:g>:<xliff:g id="folder">%2$s</xliff:g></string>
     <string name="notification_bg_sync_title">Se verifică emailul</string>
     <string name="notification_bg_send_ticker">Se trimite emailul: <xliff:g id="account">%s</xliff:g></string>
     <string name="notification_bg_send_title">Se trimite emailul</string>
@@ -175,7 +175,7 @@
     <!--Displayed in the message view screen in front of the number of additional recipients (the ones that are not displayed).-->
     <string name="message_view_additional_recipient_prefix">+</string>
     <!--Displayed in the message view screen if the message was addressed to the user. Make sure this works with 'message_view_recipient_prefix'. In English it's "to me".-->
-    <string name="message_view_me_text">eu</string>
+    <string name="message_view_to_me_text">eu</string>
     <!--Text of the button that is displayed below the message header when the message body references one or more remote images-->
     <string name="message_view_show_remote_images_action">Afișează imagini de la distanță</string>
     <string name="message_view_no_viewer">Nu se poate găsi vizualizator pentru <xliff:g id="mimetype">%s</xliff:g>.</string>
@@ -187,7 +187,7 @@
     <string name="global_settings_flag_label">Arată stele</string>
     <string name="global_settings_flag_summary">Stele indică mesaje marcate</string>
     <string name="global_settings_preview_lines_label">Linii previzualizare</string>
-    <string name="global_settings_show_correspondent_names_label"> Arată numele corespondentului</string>
+    <string name="global_settings_show_correspondent_names_label">Arată numele corespondentului</string>
     <string name="global_settings_show_correspondent_names_summary">Arată numele corespondentului în loc de adresele lui de e-mail</string>
     <string name="global_settings_sender_above_subject_label">Corespondent deasupra subiect</string>
     <string name="global_settings_sender_above_subject_summary">Arată numele corespondentului deasupra liniei de subiect, mai degrabă decât sub ea</string>
@@ -315,8 +315,8 @@
     <string name="account_settings_ignore_chat_messages_summary">Nu afișa notificări pentru mesajele aparținând unui chat prin e-mail</string>
     <string name="account_settings_mark_message_as_read_on_view_label">Marchează ca citit la deschidere</string>
     <string name="account_settings_mark_message_as_read_on_view_summary">Marchează un mesaj ca citit atunci când este deschis pentru vizualizare</string>
-    <string name="account_settings_mark_message_as_read_on_delete_label">Marchează ca citit la ștergere</string>
-    <string name="account_settings_mark_message_as_read_on_delete_summary">Marchează un mesaj ca citit când este șters</string>
+    <string name="account_settings_mark_message_as_read_on_delete_label">Marchează ca citit atunci când este șters</string>
+    <string name="account_settings_mark_message_as_read_on_delete_summary">Marchează un mesaj ca citit atunci când este șters</string>
     <string name="account_settings_notification_channels_label">Categorii de notificări</string>
     <string name="account_settings_open_notification_settings_messages_summary">Configurează notificările pentru mesaje noi</string>
     <string name="account_settings_open_notification_settings_miscellaneous_summary">Configurează notificările de eroare și de stare</string>
@@ -324,23 +324,23 @@
     <string name="account_settings_show_pictures_never">Nu</string>
     <string name="account_settings_show_pictures_only_from_contacts">Numai de la contacte</string>
     <string name="account_settings_show_pictures_always">De la oricine</string>
-    <string name="account_settings_composition">Expediere mail</string>
+    <string name="account_settings_composition">Se trimite mesajul</string>
     <string name="account_settings_default_quoted_text_shown_label">Citează mesajul când se răspunde</string>
     <string name="account_settings_default_quoted_text_shown_summary">Include mesajul original în răspuns.</string>
     <string name="account_settings_reply_after_quote_label">Răspunde după textul citat</string>
     <string name="account_settings_reply_after_quote_summary">Mesajul original va apărea deasupra mesajului tău.</string>
     <string name="account_settings_strip_signature_label">Elimină semnături în răspunsuri</string>
     <string name="account_settings_strip_signature_summary">Semnăturile vor fi eliminate din mesajele citate</string>
-    <string name="account_settings_message_format_label">Format mesaj</string>
-    <string name="account_settings_message_format_text">Text simplu (elimină imagini și formatări)</string>
-    <string name="account_settings_message_format_html">HTML (păstrează imagini și formatări)</string>
+    <string name="account_settings_message_format_label">Formatul mesajului</string>
+    <string name="account_settings_message_format_text">Text simplu (elimină imaginile și formatarea)</string>
+    <string name="account_settings_message_format_html">HTML (păstrează imaginile și formatarea)</string>
     <string name="account_settings_message_format_auto">Automat</string>
-    <string name="account_settings_always_show_cc_bcc_label">Arată întotdeauna Cc/Bcc</string>
-    <string name="account_settings_message_read_receipt_label">Raport de citire</string>
-    <string name="account_settings_message_read_receipt_summary">Cere întotdeauna un raport de citire</string>
-    <string name="account_settings_quote_style_label">Stilul de citare la răspuns</string>
-    <string name="account_settings_quote_style_prefix">Prefix (ca Gmail)</string>
-    <string name="account_settings_quote_style_header">Antet (ca Outlook)</string>
+    <string name="account_settings_always_show_cc_bcc_label">Afișează întotdeauna Cc/Bcc</string>
+    <string name="account_settings_message_read_receipt_label">Confirmare de citire</string>
+    <string name="account_settings_message_read_receipt_summary">Solicită întotdeauna o confirmare de citire</string>
+    <string name="account_settings_quote_style_label">Stilul de răspuns cu citare</string>
+    <string name="account_settings_quote_style_prefix">Prefix (ca în Gmail)</string>
+    <string name="account_settings_quote_style_header">Antet (ca în Outlook)</string>
     <string name="account_settings_upload_sent_messages_label">Încarcă mesajele trimise</string>
     <string name="account_settings_upload_sent_messages_summary">Încarcă mesajele în dosarul Trimise după trimitere</string>
     <string name="account_settings_general_title">Preferințe generale</string>
@@ -358,45 +358,45 @@
     <string name="account_settings_crypto_encrypt_all_drafts">Stochează toate ciornele criptate</string>
     <string name="account_settings_crypto_encrypt_all_drafts_on">Toate ciornele vor fi stocate criptate</string>
     <string name="account_settings_crypto_encrypt_all_drafts_off">Criptează ciornele doar dacă criptarea este activată</string>
-    <string name="account_settings_mail_check_frequency_label">Frecvență interogare dosar</string>
-    <string name="account_settings_mail_display_count_label">Mărimea dosarului local</string>
+    <string name="account_settings_mail_check_frequency_label">Frecvența sondajelor asupra dosarelor</string>
+    <string name="account_settings_mail_display_count_label">Dimensiunea dosarului local</string>
     <string name="account_settings_autodownload_message_size_label">Preia mesaje până la</string>
-    <string name="account_settings_autodownload_message_size_1">1 KiB</string>
-    <string name="account_settings_autodownload_message_size_2">2 KiB</string>
-    <string name="account_settings_autodownload_message_size_4">4 KiB</string>
-    <string name="account_settings_autodownload_message_size_8">8 KiB</string>
-    <string name="account_settings_autodownload_message_size_16">16 KiB</string>
-    <string name="account_settings_autodownload_message_size_32">32 KiB</string>
-    <string name="account_settings_autodownload_message_size_64">64 KiB</string>
-    <string name="account_settings_autodownload_message_size_128">128 KiB</string>
-    <string name="account_settings_autodownload_message_size_256">256 KiB</string>
-    <string name="account_settings_autodownload_message_size_512">512 KiB</string>
-    <string name="account_settings_autodownload_message_size_1024">1 MiB</string>
-    <string name="account_settings_autodownload_message_size_2048">2 MiB</string>
-    <string name="account_settings_autodownload_message_size_5120">5 MiB</string>
-    <string name="account_settings_autodownload_message_size_10240">10 MiB</string>
-    <string name="account_settings_autodownload_message_size_any">orice mărime (fără limită)</string>
-    <string name="account_settings_message_age_label">Sincronizează mesaje de</string>
+    <string name="account_settings_autodownload_message_size_1">1 Kio</string>
+    <string name="account_settings_autodownload_message_size_2">2 Kio</string>
+    <string name="account_settings_autodownload_message_size_4">4 Kio</string>
+    <string name="account_settings_autodownload_message_size_8">8 Kio</string>
+    <string name="account_settings_autodownload_message_size_16">16 Kio</string>
+    <string name="account_settings_autodownload_message_size_32">32 Kio</string>
+    <string name="account_settings_autodownload_message_size_64">64 Kio</string>
+    <string name="account_settings_autodownload_message_size_128">128 Kio</string>
+    <string name="account_settings_autodownload_message_size_256">256 Kio</string>
+    <string name="account_settings_autodownload_message_size_512">512 Kio</string>
+    <string name="account_settings_autodownload_message_size_1024">1 Mio</string>
+    <string name="account_settings_autodownload_message_size_2048">2 Mio</string>
+    <string name="account_settings_autodownload_message_size_5120">5 Mio</string>
+    <string name="account_settings_autodownload_message_size_10240">10 Mio</string>
+    <string name="account_settings_autodownload_message_size_any">orice dimensiune (fără limită)</string>
+    <string name="account_settings_message_age_label">Sincronizează mesajele din</string>
     <string name="account_settings_message_age_any">oricând (fără limită)</string>
     <string name="account_settings_message_age_0">azi</string>
-    <string name="account_settings_message_age_1">ultimele 2 zile</string>
-    <string name="account_settings_message_age_2">ultimele 3 zile</string>
+    <string name="account_settings_message_age_1">ultimele două zile</string>
+    <string name="account_settings_message_age_2">ultimele trei zile</string>
     <string name="account_settings_message_age_7">ultima săptămână</string>
-    <string name="account_settings_message_age_14">ultimele 2 săptămâni</string>
-    <string name="account_settings_message_age_21">ultimele 3 săptămâni</string>
+    <string name="account_settings_message_age_14">ultimele două săptămâni</string>
+    <string name="account_settings_message_age_21">ultimele trei săptămâni</string>
     <string name="account_settings_message_age_1_month">ultima lună</string>
-    <string name="account_settings_message_age_2_months">ultimele 2 luni</string>
-    <string name="account_settings_message_age_3_months">ultimele 3 luni</string>
-    <string name="account_settings_message_age_6_months">ultimele 6 luni</string>
+    <string name="account_settings_message_age_2_months">ultimele două luni</string>
+    <string name="account_settings_message_age_3_months">ultimele trei luni</string>
+    <string name="account_settings_message_age_6_months">ultimele șase luni</string>
     <string name="account_settings_message_age_1_year">ultimul an</string>
-    <string name="account_settings_sync_remote_deletetions_label">Sincronizare mesaje șterse pe server</string>
-    <string name="account_settings_sync_remote_deletetions_summary">Elimină mesajele șterse pe server</string>
+    <string name="account_settings_sync_remote_deletetions_label">Sincronizarea ștergerilor de pe server</string>
+    <string name="account_settings_sync_remote_deletetions_summary">Elimină mesajele atunci când sunt șterse de pe server</string>
     <string name="account_settings_openpgp_missing">Aplicație OpenPGP lipsă - a fost dezinstalată?</string>
     <string name="folder_settings_title">Setări dosar</string>
     <string name="folder_settings_in_top_group_label">Arată în grupul de sus</string>
     <string name="folder_settings_clear_local_folder_action">Curăță mesajele locale</string>
     <string name="account_settings_incoming_label">Server primire</string>
-    <string name="account_settings_incoming_summary">Configurare server primire</string>
+    <string name="account_settings_incoming_summary">Configurați serverul de mesaje primite</string>
     <string name="account_settings_outgoing_label">Server trimitere</string>
     <string name="account_settings_outgoing_summary">Configurare server trimitere (SMTP)</string>
     <string name="account_settings_name_label">Nume</string>
@@ -425,10 +425,10 @@
     <string name="account_settings_notification_light_cyan">Cian</string>
     <string name="account_settings_notification_light_magenta">Magenta</string>
     <string name="account_settings_composition_title">Opțiuni compunere mesaj</string>
-    <string name="account_settings_composition_label">Setări implicite compunere mesaj</string>
-    <string name="account_settings_composition_summary">Setează ”De la”, Bcc și semnătură</string>
-    <string name="account_settings_identities_label">Administrează identitățile</string>
-    <string name="account_settings_identities_summary">Setează adrese și semnături alternative pentru ”De la”</string>
+    <string name="account_settings_composition_label">Valorile implicite pentru redactarea mesajelor</string>
+    <string name="account_settings_composition_summary">Definește valorile implicite pentru „De la”, „Bcc” și semnătură</string>
+    <string name="account_settings_identities_label">Gestionarea identităților</string>
+    <string name="account_settings_identities_summary">Definiți adrese „De la” și semnături alternative</string>
     <string name="manage_identities_title">Gestionează identitățile</string>
     <string name="manage_identities_context_menu_title">Gestionează identitate</string>
     <string name="edit_identity_title">Modifică identitate</string>
@@ -503,7 +503,7 @@
     <string name="settings_message_theme_selection_label">Temă fixă pt. mesaje</string>
     <string name="settings_message_theme_selection_summary_off">Alege tema în timpul vizualizării mesajelor</string>
     <string name="settings_message_theme_selection_summary_on">Folosește o temă fixă pentru vizualizarea mesajelor</string>
-    <string name="setting_language_system">Setări implicite</string>
+    <string name="setting_language_system">Limba implicită a sistemului</string>
     <string name="background_ops_label">Sincronizare în fundal</string>
     <string name="background_ops_never">Niciodată</string>
     <string name="background_ops_always">Întotdeauna</string>
@@ -519,11 +519,9 @@
     <string name="account_setup_push_limit_500">500 de dosare</string>
     <string name="account_setup_push_limit_1000">1000 de dosare</string>
     <string name="animations_title">Animații</string>
-    <string name="show_unified_inbox_title">Afișează Cutia poștală de intrare unificată</string>
-    <string name="show_starred_count_title">Afișează numărul de stele</string>
+    <string name="show_unified_inbox_title">Afișează căsuța poștală de intrare unificată</string>
+    <string name="show_starred_count_title">Afișează numărul de steluțe</string>
     <string name="integrated_inbox_title">Căsuță poștală unificată</string>
-    <string name="integrated_inbox_detail">Toate mesajele în dosare unificate</string>
-    <string name="folder_settings_include_in_integrated_inbox_label">Unifică</string>
     <string name="account_settings_no_folder_selected">Nimic</string>
     <string name="account_settings_automatic_special_folder">Automat (%s)</string>
     <string name="font_size_settings_title">Mărime font</string>
@@ -537,7 +535,7 @@
     <!--Displayed in the font size settings screen to configure the font size of the account name in the message view.-->
     <string name="font_size_message_view_account">Nume cont</string>
     <string name="font_size_message_view_sender">Expeditor</string>
-    <string name="font_size_message_view_recipients">Recipiente</string>
+    <string name="font_size_message_view_recipients">Destinatari</string>
     <string name="font_size_message_view_subject">Subiect</string>
     <string name="font_size_message_view_date">Timp și dată</string>
     <string name="font_size_message_view_content">Conținut mesaj</string>
@@ -665,7 +663,7 @@
     <string name="preview_encrypted">*Criptat*</string>
     <string name="add_from_contacts">Adaugă din Contacte</string>
     <string name="recipient_cc">Cc</string>
-    <string name="recipient_bcc">BCC</string>
+    <string name="recipient_bcc">Bcc</string>
     <string name="recipient_to">Către</string>
     <string name="recipient_from">De la</string>
     <string name="reply_to_label">Răspunde la</string>
@@ -785,12 +783,7 @@
     <string name="ac_transfer_finish">Pentru a încheia, deschide mesajul pe celălalt dispozitiv și introdu codul de setare.</string>
     <string name="ac_transfer_show_code">Arată Codul de Setare</string>
     <string name="ac_transfer_msg_subject">Mesaj Setare Autocriptare</string>
-    <string name="ac_transfer_msg_body">Acest mesaj conține toată informația pentru transferul setărilor tale de Autocrypt împreună cu cheia ta secretă de la dispozitivul original.
-
-Pentru a seta noul dispozitiv cu Autocript, te rog urmărește indicațiile afișate de dispozitivul tău nou.
-
-Poți păstra acest mesaj și să îl folosești drept copie de siguranță a cheii tale secrete. Dacă vrei să faci asta, va trebui să-ți notezi o copie a parolei pe care să o păstrezi undeva în siguranță.
-</string>
+    <string name="ac_transfer_msg_body">Acest mesaj conține toată informația pentru transferul setărilor tale de Autocrypt împreună cu cheia ta secretă de la dispozitivul original. Pentru a seta noul dispozitiv cu Autocript, te rog urmărește indicațiile afișate de dispozitivul tău nou. Poți păstra acest mesaj și să îl folosești drept copie de siguranță a cheii tale secrete. Dacă vrei să faci asta, va trebui să-ți notezi o copie a parolei pe care să o păstrezi undeva în siguranță.</string>
     <string name="ac_transfer_error_send">A apărut o eroare la trimiterea mesajului. Te rog verifică conexiunea la rețea și setările serverului de trimitere.</string>
     <string name="switch_on">Pornit</string>
     <string name="switch_off">Oprit</string>
@@ -800,7 +793,7 @@ Poți păstra acest mesaj și să îl folosești drept copie de siguranță a ch
     <string name="push_notification_state_wait_background_sync">Adormire până când este permisă sincronizarea în fundal</string>
     <string name="push_notification_state_wait_network">În așteptare până când rețeaua este disponibilă</string>
     <string name="push_notification_info">Apasă pentru a afla mai multe.</string>
-    <string name="push_info_title">Informații despre Push </string>
+    <string name="push_info_title">Informații despre Push</string>
     <string name="push_info_configure_notification_text">Cu toate acestea, Android permite, de asemenea, ascunderea notificării.</string>
     <string name="push_info_learn_more_text">Află mai multe</string>
     <string name="push_info_configure_notification_action">Configurează notificarea</string>
@@ -837,7 +830,7 @@ Poți păstra acest mesaj și să îl folosești drept copie de siguranță a ch
     <!--Title of the "Cc" section in the message details bottom sheet. This should probably be the same as the string 'recipient_cc'.-->
     <string name="message_details_cc_section_title">Cc</string>
     <!--Title of the "Bcc" section in the message details bottom sheet. This should probably be the same as the string 'recipient_bcc'.-->
-    <string name="message_details_bcc_section_title">BCC</string>
+    <string name="message_details_bcc_section_title">Bcc</string>
     <!--Displayed when loading the message details has failed-->
     <string name="message_details_loading_error">S-a produs o eroare la încărcarea detaliilor mesajului.</string>
     <!--Name of the action to add a person to contacts. Usually displayed in a menu or in a tooltip when long-pressing the associated icon.-->
@@ -952,4 +945,32 @@ Poți păstra acest mesaj și să îl folosești drept copie de siguranță a ch
     <string name="notification_actions_cutoff_description">Limitarea acțiunilor afișate</string>
     <string name="accessibility_move_cutoff_up">Mută limita acțiunilor afișate în sus</string>
     <string name="accessibility_move_cutoff_down">Mută limita acțiunilor afișate în jos</string>
+    <string name="changelog_latest_label_text">RECENTE</string>
+    <string name="changelog_type_new_text">NOU</string>
+    <string name="changelog_type_changed_text">SCHIMBAT</string>
+    <string name="changelog_type_fixed_text">REMEDIAT</string>
+    <string name="notification_show_contact_picture_title">Afișează imaginile contactelor în notificări</string>
+    <string name="notification_show_contact_picture_summary">Afișează avatarurile expeditorilor în notificările privind mesajele noi</string>
+    <string name="animation_setting_on">Da</string>
+    <string name="animation_setting_off">Nu</string>
+    <string name="animation_setting_follow_system">Utilizează configurarea implicită a sistemului</string>
+    <string name="global_settings_privacy_incognito_keyboard">Tastatură incognito</string>
+    <string name="global_settings_privacy_incognito_keyboard_detail">Solicită tastaturii să nu memoreze ceea ce tastezi atunci când redactezi mesaje</string>
+    <string name="sort_by_indicator">•</string>
+    <string name="camera_capture_lost">Imaginea capturată s-a pierdut deoarece aplicația a fost închisă. Vă rugăm să încercați din nou.</string>
+    <string name="account_settings_signature_html_label">Semnătură HTML</string>
+    <string name="account_settings_signature_is_html_label">Salvează semnătura ca HTML</string>
+    <string name="account_settings_signature_is_html_summary">interpretează semnătura ca HTML. Scripturile și gestionarii de evenimente vor fi eliminați din motive de securitate.</string>
+    <string name="account_settings_signature_preview">Previzualizare semnătură</string>
+    <string name="account_settings_signature_clear_label">Semnătură în clar (necriptată)</string>
+    <string name="message_compose_encrypting_message">Se criptează mesajul…</string>
+    <string name="message_view_from_me_text">mine</string>
+    <string name="account_settings_signature_preview_empty">Previzualizarea semnăturii tale va apărea aici</string>
+    <string name="error_no_contact_provider">Nu s-a găsit nicio aplicație „Agendă de contacte”. Instalează o aplicație de Agendă de contacte pentru a adăuga această adresă.</string>
+    <string name="remote_feature_flag_preferences">Opțiuni de funcții la distanță</string>
+    <string name="account_setup_visibility_and_syncing">Sincronizarea dosarelor și notificarea conținutului acestora</string>
+    <string name="account_settings_sync_and_notifications">Sincronizare și notificări</string>
+    <string name="account_settings_folder_sync_and_push">Sincronizarea dosarelor și notificarea conținutului acestora</string>
+    <string name="account_settings_fetching_and_data_limits">Preluarea datelor și limitele de trafc</string>
+    <string name="account_settings_folder_visibility">Vizibilitatea dosarelor</string>
 </resources>

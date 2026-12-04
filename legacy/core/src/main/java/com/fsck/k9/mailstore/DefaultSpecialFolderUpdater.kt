@@ -1,33 +1,40 @@
 package com.fsck.k9.mailstore
 
-import app.k9mail.legacy.mailstore.FolderRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import net.thunderbird.components.core.outcome.handleAsync
 import net.thunderbird.core.android.account.LegacyAccount
-import net.thunderbird.core.android.account.LegacyAccountDto
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.core.common.mail.Protocols
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.feature.account.AccountId
-import net.thunderbird.feature.mail.folder.api.FolderType
+import net.thunderbird.feature.mail.folder.FolderType
 import net.thunderbird.feature.mail.folder.api.RemoteFolder
 import net.thunderbird.feature.mail.folder.api.SpecialFolderSelection
 import net.thunderbird.feature.mail.folder.api.SpecialFolderUpdater
+import net.thunderbird.feature.mail.folder.api.data.repository.FolderDetailsRepository
+import net.thunderbird.feature.mail.folder.api.data.repository.PartialUpdatableFolderDetails
+import net.thunderbird.feature.mail.folder.api.data.repository.RemoteFolderQueryRepository
+
+private const val TAG = "DefaultSpecialFolderUpdater"
 
 /**
- * Updates special folders in [LegacyAccountDto] if they are marked as [SpecialFolderSelection.AUTOMATIC] or if they
+ * Updates special folders in [LegacyAccount] if they are marked as [SpecialFolderSelection.AUTOMATIC] or if they
  * are marked as [SpecialFolderSelection.MANUAL] but have been deleted from the server.
  */
 // TODO: Find a better way to deal with local-only special folders
 @Suppress("TooManyFunctions")
 class DefaultSpecialFolderUpdater(
     private val accountManager: LegacyAccountManager,
-    private val folderRepository: FolderRepository,
+    private val remoteFolderQueryRepository: RemoteFolderQueryRepository,
+    private val folderDetailsRepository: FolderDetailsRepository,
     private val specialFolderSelectionStrategy: SpecialFolderSelectionStrategy,
     private val accountId: AccountId,
     private val coroutineScope: CoroutineScope,
+    private val logger: Logger,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : SpecialFolderUpdater {
 
@@ -43,47 +50,56 @@ class DefaultSpecialFolderUpdater(
         }
     }
 
-    private fun updateSpecialFoldersSynchronous() {
-        var account: LegacyAccount = getAccountById(accountId)
-        val folders = folderRepository.getRemoteFolders(accountId)
+    private suspend fun updateSpecialFoldersSynchronous() {
+        val originalAccount = getAccountById(accountId)
+        var account: LegacyAccount = originalAccount
+        remoteFolderQueryRepository.getAllByAccountId(accountId).handleAsync(
+            onSuccess = { folders ->
+                account = updateInbox(account, folders)
 
-        account = updateInbox(account, folders)
+                if (!account.isPop3()) {
+                    account = updateSpecialFolderSynchronous(account, FolderType.ARCHIVE, folders)
+                    account = updateSpecialFolderSynchronous(account, FolderType.DRAFTS, folders)
+                    account = updateSpecialFolderSynchronous(account, FolderType.SENT, folders)
+                    account = updateSpecialFolderSynchronous(account, FolderType.SPAM, folders)
+                    account = updateSpecialFolderSynchronous(account, FolderType.TRASH, folders)
+                }
 
-        if (!account.isPop3()) {
-            account = updateSpecialFolderSynchronous(account, FolderType.ARCHIVE, folders)
-            account = updateSpecialFolderSynchronous(account, FolderType.DRAFTS, folders)
-            account = updateSpecialFolderSynchronous(account, FolderType.SENT, folders)
-            account = updateSpecialFolderSynchronous(account, FolderType.SPAM, folders)
-            account = updateSpecialFolderSynchronous(account, FolderType.TRASH, folders)
-        }
+                account = removeImportedSpecialFoldersData(account)
 
-        account = removeImportedSpecialFoldersData(account)
-
-        updateAccount(account)
+                saveSpecialFolderChanges(originalAccount, account)
+            },
+            onFailure = { error ->
+                logger.error(TAG) { "Failed to update special folders. Folder error: $error" }
+                when (val throwable = error.throwable) {
+                    null -> error("Unknown error while loading folders. Error: $error")
+                    else -> throw throwable
+                }
+            },
+        )
     }
 
-    private fun updateInbox(account: LegacyAccount, folders: List<RemoteFolder>): LegacyAccount {
+    private suspend fun updateInbox(account: LegacyAccount, folders: List<RemoteFolder>): LegacyAccount {
         val oldInboxId = account.inboxFolderId
         val newInboxId = folders.firstOrNull { it.type == FolderType.INBOX }?.id
         if (newInboxId == oldInboxId) return account
 
         val updated = account.copy(inboxFolderId = newInboxId)
 
-        if (oldInboxId != null && folders.any { it.id == oldInboxId }) {
-            folderRepository.setIncludeInUnifiedInbox(accountId, oldInboxId, false)
-        }
-
         if (newInboxId != null) {
-            folderRepository.setIncludeInUnifiedInbox(accountId, newInboxId, true)
-            folderRepository.setVisible(accountId, newInboxId, true)
-            folderRepository.setSyncEnabled(accountId, newInboxId, true)
-            folderRepository.setNotificationsEnabled(accountId, newInboxId, true)
+            val partialUpdate = PartialUpdatableFolderDetails(
+                folderId = newInboxId,
+                visible = true,
+                syncEnabled = true,
+                notificationsEnabled = true,
+            )
+            folderDetailsRepository.update(accountId, partialUpdate)
         }
 
         return updated
     }
 
-    private fun updateSpecialFolderSynchronous(
+    private suspend fun updateSpecialFolderSynchronous(
         account: LegacyAccount,
         type: FolderType,
         folders: List<RemoteFolder>,
@@ -145,12 +161,12 @@ class DefaultSpecialFolderUpdater(
             val account = getAccountById(accountId)
             val updatedAccount = setSpecialFolderSynchronous(account, type, folderId, selection)
             if (updatedAccount != account) {
-                updateAccount(updatedAccount)
+                saveSpecialFolderChanges(account, updatedAccount)
             }
         }
     }
 
-    private fun setSpecialFolderSynchronous(
+    private suspend fun setSpecialFolderSynchronous(
         account: LegacyAccount,
         type: FolderType,
         folderId: Long?,
@@ -198,7 +214,8 @@ class DefaultSpecialFolderUpdater(
         }
 
         if (folderId != null) {
-            folderRepository.setVisible(accountId, folderId, true)
+            val partialUpdate = PartialUpdatableFolderDetails(folderId = folderId, visible = true)
+            folderDetailsRepository.update(accountId, partialUpdate)
         }
 
         return updatedAccount
@@ -213,29 +230,83 @@ class DefaultSpecialFolderUpdater(
     )
 
     private fun getAccountById(accountId: AccountId): LegacyAccount {
-        return accountManager.getByIdSync(accountId) ?: error("Account not found: $accountId")
+        return accountManager.findById(accountId) ?: error("Account not found: $accountId")
     }
 
-    private fun updateAccount(account: LegacyAccount) {
-        accountManager.updateSync(account)
+    /**
+     * Saves the special folder settings that changed from [originalAccount] to [updatedAccount] onto the latest version
+     * of the account.
+     *
+     * Both were read before querying or creating folders. Copying only what changed keeps changes made in the meantime,
+     * e.g. another special folder chosen by the user while this update was running.
+     */
+    private fun saveSpecialFolderChanges(originalAccount: LegacyAccount, updatedAccount: LegacyAccount) {
+        accountManager.updateSync(accountId) { latestAccount ->
+            SPECIAL_FOLDER_FIELDS.fold(latestAccount) { account, field ->
+                field.copyIfChanged(from = updatedAccount, original = originalAccount, to = account)
+            }
+        }
     }
 
     private fun LegacyAccount.isPop3() = incomingServerSettings.type == Protocols.POP3
 
     class Factory(
         private val accountManager: LegacyAccountManager,
-        private val folderRepository: FolderRepository,
+        private val remoteFolderQueryRepository: RemoteFolderQueryRepository,
+        private val folderDetailsRepository: FolderDetailsRepository,
         private val specialFolderSelectionStrategy: SpecialFolderSelectionStrategy,
         private val coroutineScope: CoroutineScope,
+        private val logger: Logger,
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     ) : SpecialFolderUpdater.Factory {
         override fun create(accountId: AccountId): SpecialFolderUpdater = DefaultSpecialFolderUpdater(
             accountManager = accountManager,
-            folderRepository = folderRepository,
+            remoteFolderQueryRepository = remoteFolderQueryRepository,
+            folderDetailsRepository = folderDetailsRepository,
             specialFolderSelectionStrategy = specialFolderSelectionStrategy,
             accountId = accountId,
             coroutineScope = coroutineScope,
+            logger = logger,
             ioDispatcher = ioDispatcher,
         )
     }
 }
+
+/**
+ * A setting of [LegacyAccount] that can be copied from one account to another.
+ */
+private class AccountField<T>(
+    private val get: (LegacyAccount) -> T,
+    private val set: LegacyAccount.(T) -> LegacyAccount,
+) {
+    /** Copies this setting from [from] to [to] if it differs from [original]. */
+    fun copyIfChanged(from: LegacyAccount, original: LegacyAccount, to: LegacyAccount): LegacyAccount {
+        val value = get(from)
+        return if (value != get(original)) to.set(value) else to
+    }
+}
+
+// A folder ID and its selection mode belong together, so they are copied as one setting
+private val SPECIAL_FOLDER_FIELDS: List<AccountField<*>> = listOf(
+    AccountField({ it.inboxFolderId }) { copy(inboxFolderId = it) },
+    AccountField({ it.archiveFolderId to it.archiveFolderSelection }) {
+        copy(archiveFolderId = it.first, archiveFolderSelection = it.second)
+    },
+    AccountField({ it.draftsFolderId to it.draftsFolderSelection }) {
+        copy(draftsFolderId = it.first, draftsFolderSelection = it.second)
+    },
+    AccountField({ it.sentFolderId to it.sentFolderSelection }) {
+        copy(sentFolderId = it.first, sentFolderSelection = it.second)
+    },
+    AccountField({ it.spamFolderId to it.spamFolderSelection }) {
+        copy(spamFolderId = it.first, spamFolderSelection = it.second)
+    },
+    AccountField({ it.trashFolderId to it.trashFolderSelection }) {
+        copy(trashFolderId = it.first, trashFolderSelection = it.second)
+    },
+    AccountField({ it.importedArchiveFolder }) { copy(importedArchiveFolder = it) },
+    AccountField({ it.importedDraftsFolder }) { copy(importedDraftsFolder = it) },
+    AccountField({ it.importedSentFolder }) { copy(importedSentFolder = it) },
+    AccountField({ it.importedSpamFolder }) { copy(importedSpamFolder = it) },
+    AccountField({ it.importedTrashFolder }) { copy(importedTrashFolder = it) },
+)

@@ -6,7 +6,7 @@ import assertk.assertions.isInstanceOf
 import kotlin.test.Test
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.test.runTest
-import net.thunderbird.core.outcome.Outcome
+import net.thunderbird.components.core.outcome.Outcome
 import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.avatar.Avatar
 import net.thunderbird.feature.account.profile.AccountProfile
@@ -23,7 +23,10 @@ class UpdateGeneralSettingsTest {
             id = accountId,
             name = "Test Account",
             color = 0xFF0000,
-            avatar = Avatar.Icon(name = "star"),
+            avatar = Avatar.Icon(
+                accountId = accountId,
+                name = "star",
+            ),
         )
         val newName = "Updated Account Name"
         val command = UpdateGeneralSettingCommand.UpdateName(newName)
@@ -50,7 +53,10 @@ class UpdateGeneralSettingsTest {
             id = accountId,
             name = "Test Account",
             color = 0xFF0000,
-            avatar = Avatar.Icon(name = "star"),
+            avatar = Avatar.Icon(
+                accountId = accountId,
+                name = "star",
+            ),
         )
         val newName = "Updated Account Name"
         val newColor = 0x00FF00
@@ -101,9 +107,15 @@ class UpdateGeneralSettingsTest {
             id = accountId,
             name = "Test Account",
             color = 0xFF0000,
-            avatar = Avatar.Icon(name = "star"),
+            avatar = Avatar.Icon(
+                accountId = accountId,
+                name = "star",
+            ),
         )
-        val imageAvatar = Avatar.Image(uri = "avatar://uri")
+        val imageAvatar = Avatar.Image(
+            accountId = accountId,
+            uri = "avatar://uri",
+        )
         val repository = FakeAccountProfileRepository(initialAccountProfile = accountProfile)
         val testSubject = UpdateGeneralSettings(repository)
 
@@ -121,7 +133,10 @@ class UpdateGeneralSettingsTest {
     fun `should emit NotFound when updating avatar for non-existing account`() = runTest {
         // Arrange
         val accountId = AccountIdFactory.create()
-        val imageAvatar = Avatar.Image(uri = "avatar://uri")
+        val imageAvatar = Avatar.Image(
+            accountId = accountId,
+            uri = "avatar://uri",
+        )
         val repository = FakeAccountProfileRepository()
         val testSubject = UpdateGeneralSettings(repository)
 

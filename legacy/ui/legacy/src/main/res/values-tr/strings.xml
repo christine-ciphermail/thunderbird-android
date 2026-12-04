@@ -507,8 +507,6 @@
     <string name="show_unified_inbox_title">Birleşik gelen kutusunu göster</string>
     <string name="show_starred_count_title">Yıldızlı sayısını göster</string>
     <string name="integrated_inbox_title">Birleşik Gelen Kutusu</string>
-    <string name="integrated_inbox_detail">Tüm iletiler birleşik klasörlerde</string>
-    <string name="folder_settings_include_in_integrated_inbox_label">Birleştir</string>
     <string name="account_settings_no_folder_selected">Hiçbiri</string>
     <string name="account_settings_automatic_special_folder">Otomatik (%s)</string>
     <string name="font_size_settings_title">Yazı tipi boyutu</string>
@@ -817,7 +815,7 @@
     <!--A user visible label for the name and email address copied to the clipboard-->
     <!--Might be displayed in a notification when deleting an account (in the background)-->
     <string name="action_copy_email_address">E-posta adresini kopyala</string>
-    <string name="message_view_me_text">ben</string>
+    <string name="message_view_to_me_text">ben</string>
     <string name="action_compose_message_to">Bu kişiye ileti oluştur</string>
     <string name="account_settings_vibrate_pattern_label">Titreşim şablonu</string>
     <string name="message_list_content_description_unread_prefix">okunmadı, %s</string>
@@ -923,4 +921,48 @@
     <string name="message_view_attachments_save_all">Tümünü kaydet</string>
     <string name="general_settings_message_list_date_time_format_iso">ISO</string>
     <string name="no_network_message_will_be_sent_later_toast">Çevrim dışı. Bağlantı kurulduğunda ileti gönderilecek</string>
+    <string name="changelog_latest_label_text">EN SON</string>
+    <string name="changelog_type_new_text">YENİ</string>
+    <string name="changelog_type_changed_text">DEĞİŞTİ</string>
+    <string name="changelog_type_fixed_text">DÜZELTİLDİ</string>
+    <string name="notification_actions_settings_title">Bildirim eylemleri</string>
+    <string name="notification_actions_settings_summary">E-posta bildirimlerinde hangi eylemlerin görüneceğini seçin</string>
+    <string name="notification_summary_delete_title">Birden fazla ileti içeren bildirimlerde Sil seçeneğini göster</string>
+    <string name="notification_summary_delete_summary">Birden fazla yeni iletiyi özetleyen bildirimlere Sil eylemi ekler</string>
+    <string name="notification_show_contact_picture_title">Bildirimlerde kişi resimlerini göster</string>
+    <string name="notification_show_contact_picture_summary">Yeni ileti bildirimlerinde gönderenin avatarlarını görüntüle</string>
+    <string name="notification_actions_settings_description">Bildirim eylemlerini yeniden sırala.</string>
+    <string name="notification_actions_cutoff_description">Gösterilen eylemlerin kesilmesi</string>
+    <string name="notification_actions_cutoff_state">Bu satırın üzerindeki eylemler bildirimde gösterilir</string>
+    <string name="notification_actions_shown_state">Bildirimde gösterilir</string>
+    <string name="notification_actions_hidden_state">Bildirimde gösterilmez</string>
+    <string name="accessibility_move_up">Yukarı taşı</string>
+    <string name="accessibility_move_down">Aşağı taşı</string>
+    <string name="accessibility_move_item_up"><xliff:g id="item">%1$s</xliff:g> ögesini yukarı taşı</string>
+    <string name="accessibility_move_item_down"><xliff:g id="item">%1$s</xliff:g> ögesini aşağı taşı</string>
+    <string name="accessibility_move_cutoff_up">Gösterilen eylemlerin kesilmesini yukarı taşı</string>
+    <string name="accessibility_move_cutoff_down">Gösterilen eylemlerin kesilmesini aşağı taşı</string>
+    <string name="notification_action_star">Yıldız</string>
+    <string name="animation_setting_on">Açık</string>
+    <string name="animation_setting_off">Kapalı</string>
+    <string name="animation_setting_follow_system">Sistem varsayılanını kullan</string>
+    <string name="global_settings_privacy_incognito_keyboard">Gizli klavye</string>
+    <string name="global_settings_privacy_incognito_keyboard_detail">İleti oluştururken klavyenin yazdıklarınızı öğrenmemesini isteyin</string>
+    <string name="sort_by_indicator">•</string>
+    <string name="camera_capture_lost">Uygulama kapatıldığı için yakalanan resim kayboldu. Lütfen tekrar deneyin.</string>
+    <string name="account_settings_signature_html_label">HTML İmza</string>
+    <string name="account_settings_signature_is_html_label">İmzayı HTML olarak kaydet</string>
+    <string name="account_settings_signature_is_html_summary">İmzayı HTML olarak yorumla. Güvenlik nedeniyle betikler ve olay işleyicileri kaldırılacaktır.</string>
+    <string name="account_settings_signature_preview">İmza ön izlemesi</string>
+    <string name="account_settings_signature_clear_label">İmzayı Temizle</string>
+    <string name="message_compose_encrypting_message">İleti şifreleniyor…</string>
+    <string name="message_view_from_me_text">ben</string>
+    <string name="account_settings_signature_preview_empty">İmzanızın ön izlemesi burada görünecek</string>
+    <string name="error_no_contact_provider">Kişiler uygulaması bulunamadı. Bu adresi eklemek için bir kişiler uygulaması kurun.</string>
+    <string name="remote_feature_flag_preferences">Uzak Özellik Bayrakları</string>
+    <string name="account_setup_visibility_and_syncing">Klasör eşitleme ve anında iletim</string>
+    <string name="account_settings_folder_sync_and_push">Klasör eşitleme ve anında iletim</string>
+    <string name="account_settings_fetching_and_data_limits">Alma ve veri sınırları</string>
+    <string name="account_settings_sync_and_notifications">Eşitleme ve bildirimler</string>
+    <string name="account_settings_folder_visibility">Klasör görünürlüğü</string>
 </resources>

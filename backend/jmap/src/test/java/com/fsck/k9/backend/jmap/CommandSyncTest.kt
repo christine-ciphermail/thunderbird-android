@@ -18,8 +18,7 @@ import com.fsck.k9.mail.internet.BinaryTempFileBody
 import java.io.File
 import java.util.EnumSet
 import net.thunderbird.core.common.mail.Flag
-import net.thunderbird.core.logging.legacy.Log
-import net.thunderbird.core.logging.testing.TestLogger
+import net.thunderbird.components.core.logging.testing.TestLogger
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -46,7 +45,6 @@ class CommandSyncTest {
     fun setUp() {
         BinaryTempFileBody.setTempDirectory(File(System.getProperty("java.io.tmpdir")))
         createFolderInBackendStorage()
-        Log.logger = TestLogger()
     }
 
     @Test
@@ -247,12 +245,27 @@ class CommandSyncTest {
     private fun createCommandSync(baseUrl: HttpUrl): CommandSync {
         val httpAuthentication = BasicAuthHttpAuthentication(USERNAME, PASSWORD)
         val jmapClient = JmapClient(httpAuthentication, baseUrl)
-        return CommandSync(backendStorage, jmapClient, okHttpClient, ACCOUNT_ID, httpAuthentication)
+        return CommandSync(
+            backendStorage = backendStorage,
+            jmapClient = jmapClient,
+            okHttpClient = okHttpClient,
+            accountId = ACCOUNT_ID,
+            httpAuthentication = httpAuthentication,
+            logger = TestLogger(),
+        )
     }
 
     private fun createFolderInBackendStorage() {
         backendStorage.updateFolders {
-            createFolders(listOf(FolderInfo(FOLDER_SERVER_ID, "Regular folder", FolderType.REGULAR)))
+            createFolders(
+                listOf(
+                    FolderInfo(
+                        serverId = FOLDER_SERVER_ID,
+                        name = "Regular folder",
+                        type = FolderType.REGULAR,
+                    ),
+                ),
+            )
         }
     }
 
@@ -268,7 +281,7 @@ class CommandSyncTest {
     }
 
     private fun InMemoryBackendFolder.setQueryState(queryState: String) {
-        setFolderExtraString("jmapQueryState", queryState)
+        setFolderExtraString(name = "jmapQueryState", value = queryState)
     }
 
     companion object {

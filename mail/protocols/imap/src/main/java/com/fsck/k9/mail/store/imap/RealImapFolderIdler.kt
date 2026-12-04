@@ -2,8 +2,10 @@ package com.fsck.k9.mail.store.imap
 
 import com.fsck.k9.mail.power.WakeLock
 import java.io.IOException
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.common.exception.MessagingException
-import net.thunderbird.core.logging.legacy.Log
+
+private const val TAG = "RealImapFolderIdler"
 
 private const val SOCKET_EXTRA_TIMEOUT_MS = 2 * 60 * 1000L
 
@@ -14,6 +16,7 @@ internal class RealImapFolderIdler(
     private val connectionProvider: ImapConnectionProvider,
     private val folderServerId: String,
     private val idleRefreshTimeoutProvider: IdleRefreshTimeoutProvider,
+    private val logger: Logger,
 ) : ImapFolderIdler {
     private val logTag = "ImapFolderIdler[$folderServerId]"
 
@@ -30,14 +33,14 @@ internal class RealImapFolderIdler(
     private var doneSent = false
 
     override fun idle(): IdleResult {
-        Log.v("%s.idle()", logTag)
+        logger.verbose(tag = TAG) { "$logTag.idle()" }
 
         val folder = imapStore.getFolder(folderServerId).also { this.folder = it }
         folder.open(OpenMode.READ_ONLY)
 
         try {
             return folder.idle().also { idleResult ->
-                Log.v("%s.idle(): result=%s", logTag, idleResult)
+                logger.verbose(tag = TAG) { "$logTag.idle(): result=$idleResult" }
             }
         } finally {
             folder.close()
@@ -46,13 +49,13 @@ internal class RealImapFolderIdler(
 
     @Synchronized
     override fun refresh() {
-        Log.v("%s.refresh()", logTag)
+        logger.verbose(tag = TAG) { "$logTag.refresh()" }
         endIdle()
     }
 
     @Synchronized
     override fun stop() {
-        Log.v("%s.stop()", logTag)
+        logger.verbose(tag = TAG) { "$logTag.stop()" }
         stopIdle = true
         endIdle()
     }
@@ -64,7 +67,7 @@ internal class RealImapFolderIdler(
             try {
                 sendDone()
             } catch (e: IOException) {
-                Log.v(e, "%s: IOException while sending DONE", logTag)
+                logger.verbose(tag = TAG, throwable = e) { "$logTag: IOException while sending DONE" }
             }
         }
     }
@@ -74,7 +77,7 @@ internal class RealImapFolderIdler(
 
         val connection = connectionProvider.getConnection(this)!!
         if (!connection.isIdleCapable) {
-            Log.w("%s: IDLE not supported by server", logTag)
+            logger.warn(tag = TAG) { "$logTag: IDLE not supported by server" }
             return IdleResult.NOT_SUPPORTED
         }
 
@@ -97,7 +100,9 @@ internal class RealImapFolderIdler(
             do {
                 val response = connection.readResponse()
                 if (response.tag == tag) {
-                    Log.w("%s.idle(): IDLE command completed without a continuation request response", logTag)
+                    logger.warn(tag = TAG) {
+                        "$logTag.idle(): IDLE command completed without a continuation request response"
+                    }
                     return IdleResult.NOT_SUPPORTED
                 } else if (response.isRelevant) {
                     receivedRelevantResponse = true
@@ -105,7 +110,9 @@ internal class RealImapFolderIdler(
             } while (!response.isContinuationRequested)
 
             if (receivedRelevantResponse) {
-                Log.v("%s.idle(): Received a relevant untagged response right after sending IDLE command", logTag)
+                logger.verbose(tag = TAG) {
+                    "$logTag.idle(): Received a relevant untagged response right after sending IDLE command"
+                }
                 result = IdleResult.SYNC
                 stopIdle = true
                 sendDone()
@@ -130,12 +137,12 @@ internal class RealImapFolderIdler(
                 }
 
                 if (response.isRelevant && !stopIdle) {
-                    Log.v("%s.idle(): Received a relevant untagged response during IDLE", logTag)
+                    logger.verbose(tag = TAG) { "$logTag.idle(): Received a relevant untagged response during IDLE" }
                     result = IdleResult.SYNC
                     stopIdle = true
                     sendDone()
                 } else if (!response.isTagged) {
-                    Log.v("%s.idle(): Ignoring untagged response", logTag)
+                    logger.verbose(tag = TAG) { "$logTag.idle(): Ignoring untagged response" }
                 }
             } while (response.tag != tag)
 
@@ -151,17 +158,17 @@ internal class RealImapFolderIdler(
 
     @Synchronized
     private fun idleRefresh() {
-        Log.v("%s.idleRefresh()", logTag)
+        logger.verbose(tag = TAG) { "$logTag.idleRefresh()" }
 
         if (!idleSent || doneSent) {
-            Log.v("%s: Connection is not in a state where it can be refreshed.", logTag)
+            logger.verbose(tag = TAG) { "$logTag: Connection is not in a state where it can be refreshed." }
             return
         }
 
         try {
             sendDone()
         } catch (e: IOException) {
-            Log.v(e, "%s: IOException while sending DONE", logTag)
+            logger.verbose(tag = TAG, throwable = e) { "$logTag: IOException while sending DONE" }
         }
     }
 
@@ -177,7 +184,7 @@ internal class RealImapFolderIdler(
                 try {
                     connection.sendContinuation("DONE")
                 } catch (e: IOException) {
-                    Log.v(e, "%s: IOException while sending DONE", logTag)
+                    logger.verbose(tag = TAG, throwable = e) { "$logTag: IOException while sending DONE" }
                     throw e
                 }
             }

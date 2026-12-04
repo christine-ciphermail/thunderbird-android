@@ -10,7 +10,6 @@ dependencies {
     implementation(libs.commons.io)
     implementation(libs.okio)
 
-    testImplementation(projects.core.logging.testing)
     testImplementation(projects.mail.testing)
 
     testImplementation(libs.jzlib)

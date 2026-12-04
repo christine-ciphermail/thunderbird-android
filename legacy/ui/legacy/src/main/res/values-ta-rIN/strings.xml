@@ -58,7 +58,7 @@
     <!--Shown in place of the subject when a message has no subject. Showing this in parentheses is customary.-->
     <string name="general_no_subject">(தலைப்பு இல்லை)</string>
     <string name="general_no_sender">அனுப்புநர் இல்லை</string>
-    <string name="status_loading_more">அஞ்சல் ஏற்றப்படுகிறது \u2026</string>
+    <string name="status_loading_more">அஞ்சல் ஏற்றப்படுகிறது …</string>
     <string name="status_network_error">இணைப்பு பிழை</string>
     <string name="status_invalid_id_error">அஞ்சல் கிடைக்கவில்லை</string>
     <string name="load_more_messages_fmt">&lt;Xliff வரை ஏற்றவும்: g ஐடி = \"messages_to_load\"&gt;%d &lt;/xliff: g&gt; மேலும்</string>
@@ -67,7 +67,7 @@
     <string name="notification_action_delete">அழி</string>
     <string name="notification_action_archive">காப்பகம்</string>
     <string name="notification_action_spam">பயனற்றது</string>
-    <string name="notification_certificate_error_title"><xliff:g id="account">%s</xliff:g> சான்றிதழ் பிழை </string>
+    <string name="notification_certificate_error_title"><xliff:g id="account">%s</xliff:g> சான்றிதழ் பிழை</string>
     <string name="notification_certificate_error_text">வழங்கியை சோதி</string>
     <!--Title of an error notification that is displayed when creating a notification for a new message has failed-->
     <!--Body of an error notification that is displayed when creating a notification for a new message has failed-->
@@ -239,7 +239,7 @@
     <string name="notification_channel_miscellaneous_description">பிழைகள் போன்ற இதர அறிவிப்புகள்.</string>
     <string name="compose_error_incomplete_recipient">பெறுநரின் புலத்தில் முழுமையற்ற உள்ளீடு உள்ளது!</string>
     <string name="general_settings_right_swipe_title">வலது ச்வைப்</string>
-    <string name="message_view_me_text">நான்</string>
+    <string name="message_view_to_me_text">நான்</string>
     <string name="global_settings_show_correspondent_names_summary">நிருபர் பெயர்களை அவர்களின் மின்னஞ்சல் முகவரிகளைக் காட்டிலும் காண்பி</string>
     <string name="general_settings_message_list_density_title">அடர்த்தி</string>
     <string name="global_settings_privacy_hide_useragent">அஞ்சல் கிளையண்டை மறைக்கவும்</string>
@@ -539,7 +539,6 @@
     <string name="account_setup_push_limit_label">புச் மூலம் சரிபார்க்க அதிகபட்ச கோப்புறைகள்</string>
     <string name="account_setup_push_limit_100">100 கோப்புறைகள்</string>
     <string name="account_setup_push_limit_250">250 கோப்புறைகள்</string>
-    <string name="folder_settings_include_in_integrated_inbox_label">ஒன்றுபடுங்கள்</string>
     <string name="font_size_message_list_sender">அனுப்புநர்</string>
     <string name="font_size_message_view_date">நேரம் மற்றும் தேதி</string>
     <string name="font_size_smaller">சிறிய</string>
@@ -829,7 +828,6 @@
     <string name="account_settings_identities_summary">\'முகவரிகள் மற்றும் கையொப்பங்களிலிருந்து மாற்று\' ஐ அமைக்கவும்</string>
     <string name="accountlist_preferences">கணக்கு பட்டியல்</string>
     <string name="messagelist_preferences">செய்தி பட்டியல்கள்</string>
-    <string name="integrated_inbox_detail">ஒருங்கிணைந்த கோப்புறைகளில் உள்ள அனைத்து செய்திகளும்</string>
     <string name="account_settings_automatic_special_folder">தானியங்கி (%s)</string>
     <string name="switch_off">அணை</string>
     <string name="account_settings_mark_message_as_read_on_delete_summary">ஒரு செய்தியை நீக்கும்போது அதைப் படித்தபடி குறிக்கவும்</string>

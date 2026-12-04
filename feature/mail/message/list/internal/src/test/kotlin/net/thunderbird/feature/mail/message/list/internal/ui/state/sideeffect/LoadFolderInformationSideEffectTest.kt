@@ -4,36 +4,37 @@ package net.thunderbird.feature.mail.message.list.internal.ui.state.sideeffect
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import app.k9mail.legacy.mailstore.FolderRepository
+import assertk.assertFailure
 import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
-import dev.mokkery.matcher.any
-import dev.mokkery.mock
-import dev.mokkery.spy
-import dev.mokkery.verify.VerifyMode
-import dev.mokkery.verifySuspend
 import kotlin.test.Test
-import kotlin.test.assertFailsWith
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapConcat
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import net.thunderbird.components.core.logging.Logger
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.core.common.state.sideeffect.StateSideEffectHandler
-import net.thunderbird.core.logging.Logger
-import net.thunderbird.core.logging.testing.TestLogger
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.UnifiedAccountId
 import net.thunderbird.feature.account.avatar.Avatar
 import net.thunderbird.feature.account.profile.AccountProfile
 import net.thunderbird.feature.account.profile.AccountProfileRepository
-import net.thunderbird.feature.mail.folder.api.FolderType
+import net.thunderbird.feature.mail.folder.FolderType
 import net.thunderbird.feature.mail.folder.api.RemoteFolder
-import net.thunderbird.feature.mail.message.list.internal.fakes.FakeFolderRepository
+import net.thunderbird.feature.mail.folder.api.data.repository.FolderQueryRepository
+import net.thunderbird.feature.mail.folder.api.data.repository.RemoteFolderQueryRepository
+import net.thunderbird.feature.mail.message.list.internal.fakes.FakeFolderQueryRepository
+import net.thunderbird.feature.mail.message.list.internal.fakes.FakeRemoteFolderQueryRepository
+import net.thunderbird.feature.mail.message.list.internal.fakes.RecordingSuspendFunction
 import net.thunderbird.feature.mail.message.list.ui.event.FolderEvent
 import net.thunderbird.feature.mail.message.list.ui.event.MessageListEvent
 import net.thunderbird.feature.mail.message.list.ui.state.Account
@@ -52,7 +53,7 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
             val testSubject = createTestSubject(
                 accountIds = setOf(accountId),
                 folderId = folderId,
-                folderRepository = createFolderRepository(
+                folderQueryRepository = createFolderQueryRepository(
                     accountId = accountId,
                     folderId = folderId,
                     folder = folder,
@@ -111,11 +112,11 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
     @Test
     fun `handle() should dispatch unified folder when folderId is null`() = runTest {
         // Arrange
-        val dispatch = spy<suspend (MessageListEvent) -> Unit>(obj = {})
+        val dispatch = RecordingSuspendFunction<MessageListEvent>()
         val testSubject = createTestSubject(
             accountIds = setOf(AccountIdFactory.create()),
             folderId = null,
-            dispatch = dispatch,
+            dispatch = dispatch.function,
         )
 
         // Act
@@ -126,18 +127,16 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
         )
 
         // Assert
-        verifySuspend {
-            dispatch(
-                FolderEvent.FolderLoaded(
-                    folder = Folder(
-                        id = "unified_inbox",
-                        account = Account(id = UnifiedAccountId, color = Color.Unspecified),
-                        name = "Unified Inbox",
-                        type = FolderType.INBOX,
-                    ),
+        assertThat(dispatch.calls).containsExactly(
+            FolderEvent.FolderLoaded(
+                folder = Folder(
+                    id = "unified_inbox",
+                    account = Account(id = UnifiedAccountId, color = Color.Unspecified),
+                    name = "Unified Inbox",
+                    type = FolderType.INBOX,
                 ),
-            )
-        }
+            ),
+        )
     }
 
     @Test
@@ -148,12 +147,12 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
         val folderId = 1L
         val folder = createMailFolder(id = folderId, name = "Inbox", isLocalOnly = true)
         val expectedColor = Color.DarkGray
-        val dispatch = spy<suspend (MessageListEvent) -> Unit>(obj = {})
+        val dispatch = RecordingSuspendFunction<MessageListEvent>()
         val testSubject = createTestSubject(
             accountIds = setOf(firstAccountId, secondAccountId),
             folderId = folderId,
-            dispatch = dispatch,
-            folderRepository = createFolderRepository(
+            dispatch = dispatch.function,
+            folderQueryRepository = createFolderQueryRepository(
                 accountId = firstAccountId,
                 folderId = folderId,
                 folder = folder,
@@ -175,18 +174,16 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
 
         // Assert
         assertThat(result).isEqualTo(StateSideEffectHandler.ConsumeResult.Consumed)
-        verifySuspend {
-            dispatch(
-                FolderEvent.FolderLoaded(
-                    folder = Folder(
-                        id = "local_folder",
-                        account = Account(id = firstAccountId, color = expectedColor),
-                        name = "Inbox",
-                        type = FolderType.INBOX,
-                    ),
+        assertThat(dispatch.calls).containsExactly(
+            FolderEvent.FolderLoaded(
+                folder = Folder(
+                    id = "local_folder",
+                    account = Account(id = firstAccountId, color = expectedColor),
+                    name = "Inbox",
+                    type = FolderType.INBOX,
                 ),
-            )
-        }
+            ),
+        )
     }
 
     @Test
@@ -195,8 +192,8 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
         val accountId = AccountIdFactory.create()
         val folderId = 7L
         val folder = createMailFolder(id = folderId, name = "Local", isLocalOnly = true)
-        val dispatch = spy<suspend (MessageListEvent) -> Unit>(obj = {})
-        val folderRepository = createFolderRepository(
+        val dispatch = RecordingSuspendFunction<MessageListEvent>()
+        val folderQueryRepository = createFolderQueryRepository(
             accountId = accountId,
             folderId = folderId,
             folder = folder,
@@ -205,8 +202,8 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
         val testSubject = createTestSubject(
             accountIds = setOf(accountId),
             folderId = folderId,
-            dispatch = dispatch,
-            folderRepository = folderRepository,
+            dispatch = dispatch.function,
+            folderQueryRepository = folderQueryRepository,
             profileRepository = FakeAccountProfileRepository(
                 profiles = listOf(createAccountProfile(accountId = accountId, expectedColor)),
             ),
@@ -220,18 +217,16 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
         )
 
         // Assert
-        verifySuspend {
-            dispatch(
-                FolderEvent.FolderLoaded(
-                    folder = Folder(
-                        id = "local_folder",
-                        account = Account(id = accountId, color = expectedColor),
-                        name = "Local",
-                        type = FolderType.INBOX,
-                    ),
+        assertThat(dispatch.calls).containsExactly(
+            FolderEvent.FolderLoaded(
+                folder = Folder(
+                    id = "local_folder",
+                    account = Account(id = accountId, color = expectedColor),
+                    name = "Local",
+                    type = FolderType.INBOX,
                 ),
-            )
-        }
+            ),
+        )
     }
 
     @Test
@@ -246,19 +241,23 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
             name = "Remote",
             type = FolderType.INBOX,
         )
-        val dispatch = spy<suspend (MessageListEvent) -> Unit>(obj = {})
-        val folderRepository = createFolderRepository(
+        val dispatch = RecordingSuspendFunction<MessageListEvent>()
+        val folderQueryRepository = createFolderQueryRepository(
             accountId = accountId,
             folderId = folderId,
             folder = folder,
+        )
+        val remoteFolderQueryRepository = createRemoteFolderQueryRepository(
+            accountId = accountId,
             remoteFolders = listOf(remoteFolder),
         )
         val expectedColor = Color.Blue
         val testSubject = createTestSubject(
             accountIds = setOf(accountId),
             folderId = folderId,
-            dispatch = dispatch,
-            folderRepository = folderRepository,
+            dispatch = dispatch.function,
+            folderQueryRepository = folderQueryRepository,
+            remoteFolderQueryRepository = remoteFolderQueryRepository,
             profileRepository = FakeAccountProfileRepository(
                 profiles = listOf(createAccountProfile(accountId = accountId, expectedColor)),
             ),
@@ -272,18 +271,16 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
         )
 
         // Assert
-        verifySuspend {
-            dispatch(
-                FolderEvent.FolderLoaded(
-                    folder = Folder(
-                        id = "server-id",
-                        account = Account(id = accountId, color = expectedColor),
-                        name = "Remote",
-                        type = FolderType.INBOX,
-                    ),
+        assertThat(dispatch.calls).containsExactly(
+            FolderEvent.FolderLoaded(
+                folder = Folder(
+                    id = "server-id",
+                    account = Account(id = accountId, color = expectedColor),
+                    name = "Remote",
+                    type = FolderType.INBOX,
                 ),
-            )
-        }
+            ),
+        )
     }
 
     @Test
@@ -293,12 +290,12 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
         val folderId = 5L
         val folder = createMailFolder(id = folderId, name = "Inbox", isLocalOnly = true)
         val expectedColor = 0xFF0000FF.toInt()
-        val dispatch = spy<suspend (MessageListEvent) -> Unit>(obj = {})
+        val dispatch = RecordingSuspendFunction<MessageListEvent>()
         val testSubject = createTestSubject(
             accountIds = setOf(accountId),
             folderId = folderId,
-            dispatch = dispatch,
-            folderRepository = createFolderRepository(
+            dispatch = dispatch.function,
+            folderQueryRepository = createFolderQueryRepository(
                 accountId = accountId,
                 folderId = folderId,
                 folder = folder,
@@ -309,7 +306,10 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
                         id = accountId,
                         name = "Test",
                         color = expectedColor,
-                        avatar = Avatar.Monogram("T"),
+                        avatar = Avatar.Monogram(
+                            accountId = accountId,
+                            value = "T",
+                        ),
                     ),
                 ),
             ),
@@ -323,18 +323,16 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
         )
 
         // Assert
-        verifySuspend {
-            dispatch(
-                FolderEvent.FolderLoaded(
-                    folder = Folder(
-                        id = "local_folder",
-                        account = Account(id = accountId, color = Color(expectedColor)),
-                        name = "Inbox",
-                        type = FolderType.INBOX,
-                    ),
+        assertThat(dispatch.calls).containsExactly(
+            FolderEvent.FolderLoaded(
+                folder = Folder(
+                    id = "local_folder",
+                    account = Account(id = accountId, color = Color(expectedColor)),
+                    name = "Inbox",
+                    type = FolderType.INBOX,
                 ),
-            )
-        }
+            ),
+        )
     }
 
     @Test
@@ -342,8 +340,8 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
         // Arrange
         val accountId = AccountIdFactory.create()
         val folderId = 10L
-        val dispatch = spy<suspend (MessageListEvent) -> Unit>(obj = {})
-        val folderRepository = createFolderRepository(
+        val dispatch = RecordingSuspendFunction<MessageListEvent>()
+        val folderQueryRepository = createFolderQueryRepository(
             accountId = accountId,
             folderId = folderId,
             folder = null,
@@ -351,8 +349,8 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
         val testSubject = createTestSubject(
             accountIds = setOf(accountId),
             folderId = folderId,
-            dispatch = dispatch,
-            folderRepository = folderRepository,
+            dispatch = dispatch.function,
+            folderQueryRepository = folderQueryRepository,
         )
 
         // Act
@@ -363,42 +361,53 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
         )
 
         // Assert
-        verifySuspend(mode = VerifyMode.exactly(0)) { dispatch(any()) }
+        assertThat(dispatch.calls).isEmpty()
     }
 
     @Test
-    fun `handle() should throw when remote folder is missing for non-local folder`() = runTest {
-        // Arrange
-        val accountId = AccountIdFactory.create()
-        val folderId = 11L
-        val folder = createMailFolder(id = folderId, name = "Remote", isLocalOnly = false)
-        val remoteFolder = RemoteFolder(
-            id = 999L,
-            serverId = "other",
-            name = "Other",
-            type = FolderType.INBOX,
-        )
-        val folderRepository = createFolderRepository(
-            accountId = accountId,
-            folderId = folderId,
-            folder = folder,
-            remoteFolders = listOf(remoteFolder),
-        )
-        val testSubject = createTestSubject(
-            accountIds = setOf(accountId),
-            folderId = folderId,
-            folderRepository = folderRepository,
-        )
-
-        // Act / Assert
-        assertFailsWith<NoSuchElementException> {
-            testSubject.handle(
-                event = MessageListEvent.LoadConfigurations,
-                oldState = MessageListState.WarmingUp(),
-                newState = MessageListState.WarmingUp(),
+    fun `handle() should throw NoSuchElementException when remote folder data is missing for non-local folder`() =
+        runTest {
+            // Arrange
+            val accountId = AccountIdFactory.create()
+            val folderId = 11L
+            val folder = createMailFolder(id = folderId, name = "Remote", isLocalOnly = false)
+            val remoteFolder = RemoteFolder(
+                id = 999L,
+                serverId = "other",
+                name = "Other",
+                type = FolderType.INBOX,
             )
+            val dispatch = RecordingSuspendFunction<MessageListEvent>()
+            val folderQueryRepository = createFolderQueryRepository(
+                accountId = accountId,
+                folderId = folderId,
+                folder = folder,
+            )
+            val remoteFolderQueryRepository = createRemoteFolderQueryRepository(
+                accountId = accountId,
+                remoteFolders = listOf(remoteFolder),
+            )
+            val expectedColor = Color.Cyan
+            val testSubject = createTestSubject(
+                accountIds = setOf(accountId),
+                folderId = folderId,
+                dispatch = dispatch.function,
+                folderQueryRepository = folderQueryRepository,
+                remoteFolderQueryRepository = remoteFolderQueryRepository,
+                profileRepository = FakeAccountProfileRepository(
+                    profiles = listOf(createAccountProfile(accountId = accountId, expectedColor)),
+                ),
+            )
+
+            // Act & Assert
+            assertFailure {
+                testSubject.handle(
+                    event = MessageListEvent.LoadConfigurations,
+                    oldState = MessageListState.WarmingUp(),
+                    newState = MessageListState.WarmingUp(),
+                )
+            }.isInstanceOf<NoSuchElementException>()
         }
-    }
 
     @Test
     fun `factory should create LoadFolderInformationSideEffect`() {
@@ -407,17 +416,18 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
             accountIds = setOf(AccountIdFactory.create()),
             folderId = 1L,
             logger = TestLogger(),
-            folderRepository = createFolderRepository(
+            folderQueryRepository = createFolderQueryRepository(
                 accountId = AccountIdFactory.create(),
                 folderId = 1L,
                 folder = null,
             ),
+            remoteFolderQueryRepository = FakeRemoteFolderQueryRepository(),
             profileRepository = FakeAccountProfileRepository(),
         )
 
         // Act
         val result = factory.create(
-            scope = mock(),
+            scope = TestScope(),
             dispatch = {},
             dispatchUiEffect = {},
         )
@@ -431,10 +441,8 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
         folderId: Long? = 1L,
         dispatch: suspend (MessageListEvent) -> Unit = {},
         logger: Logger = TestLogger(),
-        folderRepository: FolderRepository = FakeFolderRepository(
-            localFolders = emptyMap(),
-            remoteFolders = emptyMap(),
-        ),
+        folderQueryRepository: FolderQueryRepository = FakeFolderQueryRepository(),
+        remoteFolderQueryRepository: RemoteFolderQueryRepository = FakeRemoteFolderQueryRepository(),
         profileRepository: AccountProfileRepository = FakeAccountProfileRepository(
             profiles = accountIds.map(::createAccountProfile),
         ),
@@ -443,17 +451,23 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
         folderId = folderId,
         dispatch = dispatch,
         logger = logger,
-        folderRepository = folderRepository,
+        folderQueryRepository = folderQueryRepository,
+        remoteFolderQueryRepository = remoteFolderQueryRepository,
         profileRepository = profileRepository,
     )
 
-    private fun createFolderRepository(
+    private fun createFolderQueryRepository(
         accountId: AccountId,
         folderId: Long,
         folder: MailFolder?,
-        remoteFolders: List<RemoteFolder> = emptyList(),
-    ): FolderRepository = FakeFolderRepository(
+    ): FolderQueryRepository = FakeFolderQueryRepository(
         localFolders = mapOf(accountId to listOfNotNull(folder?.copy(id = folderId))),
+    )
+
+    private fun createRemoteFolderQueryRepository(
+        accountId: AccountId,
+        remoteFolders: List<RemoteFolder>,
+    ): RemoteFolderQueryRepository = FakeRemoteFolderQueryRepository(
         remoteFolders = mapOf(accountId to remoteFolders),
     )
 
@@ -474,7 +488,10 @@ class LoadFolderInformationSideEffectTest : BaseSideEffectHandlerTest() {
             id = accountId,
             name = "Test $accountId",
             color = color.toArgb(),
-            avatar = Avatar.Monogram("T"),
+            avatar = Avatar.Monogram(
+                accountId = accountId,
+                value = "T",
+            ),
         )
 
     private class FakeAccountProfileRepository(

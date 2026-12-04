@@ -16,6 +16,7 @@ import com.fsck.k9.mail.internet.MessageIdGenerator
 import com.fsck.k9.mail.internet.MimeMessage
 import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.preference.GeneralSettingsManager
+import net.thunderbird.feature.mail.message.composer.signature.HtmlSignatureSanitizer
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -49,7 +50,14 @@ class SmimeMessageBuilder internal constructor(
     boundaryGenerator: BoundaryGenerator,
     resourceProvider: CoreResourceProvider,
     settingsManager: GeneralSettingsManager,
-) : MessageBuilder(messageIdGenerator, boundaryGenerator, resourceProvider, settingsManager) {
+    htmlSignatureSanitizer: HtmlSignatureSanitizer,
+) : MessageBuilder(
+    messageIdGenerator,
+    boundaryGenerator,
+    resourceProvider,
+    settingsManager,
+    htmlSignatureSanitizer,
+) {
 
     private val context: Context = context.applicationContext
     private var smimeProvider: String? = null
@@ -137,6 +145,7 @@ class SmimeMessageBuilder internal constructor(
             return
         }
 
+        val error = errorRef.get()
         if (!bound) {
             // bindToService() returned without error but the connection never landed
             // (provider gone or service never came up). Don't block the compose thread
@@ -146,20 +155,16 @@ class SmimeMessageBuilder internal constructor(
             queueMessageBuildException(
                 MessagingException("Timed out connecting to S/MIME service"),
             )
-            return
-        }
-
-        errorRef.get()?.let { error ->
+        } else if (error != null) {
             queueMessageBuildException(
                 MessagingException("Could not connect to S/MIME service: ${error.message}"),
             )
-            return
-        }
-
-        try {
-            performSignAndEncrypt(SmimeApi(serviceRef.get()))
-        } finally {
-            connection.unbindFromService()
+        } else {
+            try {
+                performSignAndEncrypt(SmimeApi(serviceRef.get()))
+            } finally {
+                connection.unbindFromService()
+            }
         }
     }
 
@@ -247,6 +252,7 @@ class SmimeMessageBuilder internal constructor(
             BoundaryGenerator.getInstance(),
             DI.get(CoreResourceProvider::class.java),
             DI.get(GeneralSettingsManager::class.java),
+            DI.get(HtmlSignatureSanitizer::class.java),
         )
     }
 }

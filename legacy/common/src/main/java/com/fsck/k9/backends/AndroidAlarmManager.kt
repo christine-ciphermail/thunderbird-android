@@ -16,7 +16,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import net.thunderbird.core.logging.legacy.Log
+import net.thunderbird.components.core.logging.Logger
+
+private const val TAG = "AndroidAlarmManager"
 
 private const val ALARM_ACTION = "com.fsck.k9.backends.ALARM"
 private const val REQUEST_CODE = 1
@@ -26,6 +28,7 @@ private typealias Callback = () -> Unit
 class AndroidAlarmManager(
     private val context: Context,
     private val alarmManager: AlarmManager,
+    private val logger: Logger,
     backgroundDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : SystemAlarmManager {
     private val coroutineScope = CoroutineScope(backgroundDispatcher)
@@ -48,7 +51,7 @@ class AndroidAlarmManager(
                 override fun onReceive(context: Context?, intent: Intent?) {
                     val callback = callback.getAndSet(null)
                     if (callback == null) {
-                        Log.w("Alarm triggered but 'callback' was null")
+                        logger.warn(tag = TAG) { "Alarm triggered but 'callback' was null" }
                     } else {
                         coroutineScope.launch {
                             callback.invoke()

@@ -4,17 +4,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import app.k9mail.core.android.common.contact.Contact
-import app.k9mail.core.android.common.contact.ContactRepository
-import app.k9mail.core.ui.compose.designsystem.PreviewWithThemesLightDark
 import com.fsck.k9.FontSizes
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
 import com.fsck.k9.ui.messagelist.MessageListAppearance
 import com.fsck.k9.ui.messagelist.MessageListItem
+import net.thunderbird.components.ui.bolt.PreviewWithThemesLightDark
 import net.thunderbird.core.android.account.Identity
 import net.thunderbird.core.android.account.LegacyAccount
+import net.thunderbird.core.android.common.contact.Contact
+import net.thunderbird.core.android.common.contact.ContactRepository
 import net.thunderbird.core.common.mail.EmailAddress
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListDateTimeFormat
 import net.thunderbird.core.preference.display.visualSettings.message.list.UiDensity
@@ -65,6 +65,7 @@ private val fakeMessageListItem = MessageListItem(
             name = "Name",
             color = 0xFF0000FF.toInt(),
             avatar = AvatarDto(
+                accountId = accountId,
                 avatarType = AvatarTypeDto.MONOGRAM,
                 avatarMonogram = "AB",
                 avatarImageUri = null,
@@ -126,6 +127,4 @@ private val fakeContactRepository = object : ContactRepository {
     override fun getPhotoUri(emailAddress: String) = null
 }
 
-private val fakeAvatarMonogramCreator = object : AvatarMonogramCreator {
-    override fun create(name: String?, email: String?) = "SE"
-}
+private val fakeAvatarMonogramCreator = AvatarMonogramCreator { _, _ -> "SE" }

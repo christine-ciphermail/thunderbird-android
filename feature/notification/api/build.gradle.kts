@@ -1,6 +1,5 @@
 plugins {
     id(ThunderbirdPlugins.Library.kmpCompose)
-    alias(libs.plugins.dev.mokkery)
 }
 
 kotlin {
@@ -10,17 +9,16 @@ kotlin {
     }
     sourceSets {
         commonMain.dependencies {
+            api(projects.feature.account.api)
+
             implementation(projects.core.common)
             implementation(projects.core.featureflag)
-            implementation(projects.core.outcome)
         }
         commonTest.dependencies {
             implementation(projects.feature.notification.testing)
         }
         androidMain.dependencies {
             implementation(projects.core.ui.compose.common)
-            implementation(projects.core.ui.compose.designsystem)
-            implementation(projects.core.ui.compose.theme2)
         }
         androidHostTest.dependencies {
             implementation(projects.core.ui.compose.testing)

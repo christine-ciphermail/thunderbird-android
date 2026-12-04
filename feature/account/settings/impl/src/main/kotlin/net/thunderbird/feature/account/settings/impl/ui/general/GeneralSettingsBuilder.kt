@@ -5,18 +5,19 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import net.thunderbird.components.core.outcome.fold
 import net.thunderbird.core.common.resources.StringsResourceManager
 import net.thunderbird.core.featureflag.FeatureFlagProvider
-import net.thunderbird.core.outcome.fold
+import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.core.ui.setting.Setting
 import net.thunderbird.core.ui.setting.SettingDecoration
 import net.thunderbird.core.ui.setting.SettingValue
 import net.thunderbird.core.ui.setting.Settings
+import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.avatar.Avatar
 import net.thunderbird.feature.account.avatar.AvatarIcon
 import net.thunderbird.feature.account.avatar.AvatarIconCatalog
 import net.thunderbird.feature.account.avatar.AvatarMonogramCreator
-import net.thunderbird.feature.account.settings.AccountSettingsFeatureFlags
 import net.thunderbird.feature.account.settings.R
 import net.thunderbird.feature.account.settings.impl.domain.AccountSettingsDomainContract.ValidateAccountNameError
 import net.thunderbird.feature.account.settings.impl.domain.AccountSettingsDomainContract.ValidateMonogramError
@@ -24,10 +25,12 @@ import net.thunderbird.feature.account.settings.impl.ui.general.GeneralSettingsC
 import net.thunderbird.feature.account.settings.impl.ui.general.GeneralSettingsContract.State
 import net.thunderbird.feature.account.settings.impl.ui.general.components.AvatarImageSelection
 import net.thunderbird.feature.account.settings.impl.ui.general.components.GeneralSettingsProfileView
+import net.thunderbird.feature.account.storage.profile.AvatarDto
 
 /**
  * Builds the General Settings from [State].
  */
+@Suppress("TooManyFunctions")
 internal class GeneralSettingsBuilder(
     private val resources: StringsResourceManager,
     private val accountColors: ImmutableList<Int>,
@@ -38,6 +41,7 @@ internal class GeneralSettingsBuilder(
 ) : GeneralSettingsContract.SettingsBuilder {
 
     override fun build(
+        accountId: AccountId,
         state: State,
         onEvent: (Event) -> Unit,
     ): Settings {
@@ -46,11 +50,15 @@ internal class GeneralSettingsBuilder(
         settings += profile(
             name = state.name.value,
             color = Color(state.color.value ?: 0),
-            avatar = state.avatar ?: Avatar.Icon(name = iconCatalog.defaultIcon.id),
+            avatar = state.avatar ?: Avatar.Icon(
+                accountId = accountId,
+                name = iconCatalog.defaultIcon.id,
+            ),
         )
 
-        if (featureFlagProvider.provide(AccountSettingsFeatureFlags.EnableAvatarCustomization).isEnabled()) {
+        if (featureFlagProvider.provide(GeneratedFeatureFlagKey.ENABLE_AVATAR_CUSTOMIZATION).isEnabled()) {
             settings += avatar(
+                accountId = accountId,
                 name = state.name.value,
                 avatar = state.avatar,
             )
@@ -74,6 +82,9 @@ internal class GeneralSettingsBuilder(
         settings += name(name = state.name.value)
         settings += color(color = state.color.value ?: 0)
 
+        settings += manageFolderVisibilityAndSort(onEvent)
+        settings += accountId(accountId, onEvent)
+
         return settings.toImmutableList()
     }
 
@@ -94,10 +105,11 @@ internal class GeneralSettingsBuilder(
     }
 
     private fun avatar(
+        accountId: AccountId,
         name: String,
         avatar: Avatar?,
     ): Setting {
-        val options = avatarOptions(avatar = avatar, name = name)
+        val options = avatarOptions(accountId = accountId, avatar = avatar, name = name)
         val selected = selectAvatarOption(avatar = avatar, options = options)
         return SettingValue.SegmentedButton(
             id = GeneralSettingId.AVATAR_OPTIONS,
@@ -206,6 +218,7 @@ internal class GeneralSettingsBuilder(
     }
 
     private fun avatarOptions(
+        accountId: AccountId,
         avatar: Avatar?,
         name: String,
     ): ImmutableList<SettingValue.SegmentedButton.SegmentedButtonOption<Avatar>> =
@@ -214,6 +227,7 @@ internal class GeneralSettingsBuilder(
                 id = AVATAR_MONOGRAM_ID,
                 title = { resources.stringResource(R.string.account_settings_general_avatar_option_monogram) },
                 value = (avatar as? Avatar.Monogram) ?: Avatar.Monogram(
+                    accountId = accountId,
                     value = monogramCreator.create(name, null),
                 ),
             ),
@@ -221,13 +235,15 @@ internal class GeneralSettingsBuilder(
                 id = AVATAR_IMAGE_ID,
                 title = { resources.stringResource(R.string.account_settings_general_avatar_option_image) },
                 value = (avatar as? Avatar.Image) ?: Avatar.Image(
-                    uri = "avatar_placeholder_uri",
+                    accountId = accountId,
+                    uri = AvatarDto.PLACEHOLDER_IMAGE_URI,
                 ),
             ),
             SettingValue.SegmentedButton.SegmentedButtonOption(
                 id = AVATAR_ICON_ID,
                 title = { resources.stringResource(R.string.account_settings_general_avatar_option_icon) },
                 value = (avatar as? Avatar.Icon) ?: Avatar.Icon(
+                    accountId = accountId,
                     name = iconCatalog.defaultIcon.id,
                 ),
             ),
@@ -241,6 +257,28 @@ internal class GeneralSettingsBuilder(
         is Avatar.Image -> options.first { it.id == AVATAR_IMAGE_ID }
         is Avatar.Icon -> options.first { it.id == AVATAR_ICON_ID }
     }
+
+    private fun manageFolderVisibilityAndSort(onEvent: (Event) -> Unit): Setting =
+        SettingValue.ActionText(
+            id = GeneralSettingId.FOLDER_VISIBILITY_AND_SORT,
+            title = { resources.stringResource(R.string.account_settings_manage_folders) },
+            description = { null },
+            icon = { null },
+            value = resources.stringResource(
+                R.string.account_settings_folder_visibility_and_sort_description,
+            ),
+            onClick = {
+                onEvent(Event.OnManageFoldersSelected)
+            },
+        )
+
+    private fun accountId(accountId: AccountId, onEvent: (Event) -> Unit): Setting =
+        SettingValue.ActionText(
+            id = GeneralSettingId.ACCOUNT_ID,
+            title = { resources.stringResource(R.string.account_settings_general_account_id_title) },
+            value = accountId.toString(),
+            onClick = { onEvent(Event.OnAccountIdClick) },
+        )
 
     private companion object {
         const val AVATAR_MONOGRAM_ID = "avatar_monogram"

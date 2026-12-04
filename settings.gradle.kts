@@ -19,11 +19,17 @@ pluginManagement {
 
 plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+    id("io.github.ben-manes.versions") version "0.67.0"
 }
 
 dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     repositories {
+        mavenLocal {
+            content {
+                includeGroupAndSubgroups("net.thunderbird.components")
+            }
+        }
         google {
             mavenContent {
                 includeGroupAndSubgroups("androidx")
@@ -43,18 +49,50 @@ dependencyResolutionManagement {
                 includeGroup("com.github.cketti")
             }
         }
+        maven(url = "https://central.sonatype.com/repository/maven-snapshots/") {
+            mavenContent {
+                snapshotsOnly()
+                includeGroupAndSubgroups("net.thunderbird.components")
+            }
+        }
         mavenCentral()
+    }
+}
+
+val useLocalComponents = providers.gradleProperty("tb.components.local")
+    .map(String::toBoolean)
+    .getOrElse(true)
+
+val useLocalBolt = providers.gradleProperty("tb.components.local.bolt")
+    .map(String::toBoolean)
+    .getOrElse(useLocalComponents)
+
+if (useLocalComponents || useLocalBolt) {
+    includeBuild("components") {
+        dependencySubstitution {
+            if (useLocalBolt) {
+                substitute(module("net.thunderbird.components.ui.bolt:bolt")).using(project(":ui:bolt"))
+            }
+
+            if (useLocalComponents) {
+                substitute(module("net.thunderbird.components.ui:testing")).using(project(":ui:testing"))
+            }
+        }
     }
 }
 
 include(
     ":app-k9mail",
+    ":app-k9mail:benchmarks",
     ":app-thunderbird",
-    ":app-ui-catalog",
+    ":app-thunderbird:benchmarks",
 )
+
+include(":benchmarks")
 
 include(
     ":app-common",
+    ":app-composition",
 )
 
 include(
@@ -63,6 +101,7 @@ include(
 
 include(
     ":feature:account:api",
+    ":feature:account:internal",
     ":feature:account:avatar:api",
     ":feature:account:avatar:impl",
     ":feature:account:core",
@@ -97,14 +136,19 @@ include(
 
 include(
     ":feature:mail:account:api",
+    ":feature:mail:account:fake",
     ":feature:mail:folder:api",
-    ":feature:mail:message:composer",
+    ":feature:mail:message:api",
+    ":feature:mail:message:composer:api",
+    ":feature:mail:message:composer:internal",
     ":feature:mail:message:list:api",
     ":feature:mail:message:list:internal",
     ":feature:mail:message:export:api",
     ":feature:mail:message:export:impl-eml",
     ":feature:mail:message:reader:api",
     ":feature:mail:message:reader:impl",
+    ":feature:mail:storage:global-db-migration:api",
+    ":feature:mail:storage:global-db-migration:internal",
 )
 
 include(
@@ -165,47 +209,38 @@ include(
     ":core:configstore:testing",
     ":core:featureflag",
     ":core:logging:api",
-    ":core:logging:config",
-    ":core:logging:impl-composite",
-    ":core:logging:impl-console",
-    ":core:logging:impl-legacy",
-    ":core:logging:impl-file",
-    ":core:logging:testing",
+    ":core:logging:internal",
     ":core:file",
     ":core:mail:mailserver",
     ":core:preference:api",
     ":core:preference:impl",
-    ":core:outcome",
     ":core:testing",
     ":core:validation",
 )
 
 include(
     ":core:android:account",
+    ":core:android:account:fake",
     ":core:android:common",
     ":core:android:contact",
-    ":core:android:logging",
     ":core:android:network",
     ":core:android:permissions",
     ":core:android:testing",
+    ":core:android:webkit",
 )
 
 include(
-    ":core:ui:common",
     ":core:ui:contract",
     ":core:ui:setting:api",
     ":core:ui:setting:component",
     ":core:ui:setting:impl-dialog",
-    ":core:ui:testing",
 )
 
 include(
     ":core:ui:account",
     ":core:ui:animation:manager",
     ":core:ui:compose:common",
-    ":core:ui:compose:designsystem",
     ":core:ui:compose:testing",
-    ":core:ui:compose:theme2",
     ":core:ui:legacy:designsystem",
     ":core:ui:legacy:theme2:common",
     ":core:ui:legacy:theme2:k9mail",
@@ -233,6 +268,7 @@ include(
 )
 
 include(
+    ":legacy:logging",
     ":legacy:common",
     ":legacy:core",
     ":legacy:crypto-openpgp",
@@ -265,6 +301,8 @@ include(
 include(
     ":library:html-cleaner",
     ":library:token-auto-complete",
+    ":library:pii-safe:annotations",
+    ":library:pii-safe:compiler-plugin",
 )
 
 include(
@@ -277,9 +315,7 @@ include(
 
 include(
     ":feature:thundermail:api",
-    ":feature:thundermail:internal:common",
-    ":feature:thundermail:thunderbird",
-    ":feature:thundermail:k9mail",
+    ":feature:thundermail:internal",
 )
 
 check(JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_21)) {
@@ -294,3 +330,4 @@ check(JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_21)) {
     """.trimIndent()
 }
 include(":feature:changelog:internal")
+include(":feature:funding:common")

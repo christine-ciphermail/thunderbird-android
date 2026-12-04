@@ -3,8 +3,8 @@ plugins {
 }
 
 dependencies {
-    implementation(projects.legacy.ui.legacy)
     implementation(projects.legacy.core)
+    implementation(projects.legacy.ui.legacy)
 }
 
 android {

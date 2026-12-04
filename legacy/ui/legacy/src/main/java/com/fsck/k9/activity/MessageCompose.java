@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
+
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Dialog;
@@ -22,10 +23,11 @@ import android.content.Intent;
 import android.content.IntentSender;
 import android.content.IntentSender.SendIntentException;
 import android.content.pm.ActivityInfo;
-import android.graphics.Typeface;
 import android.content.pm.PackageManager;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.AsyncTask;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Parcelable;
@@ -42,11 +44,13 @@ import android.view.View.OnFocusChangeListener;
 import android.view.ViewStub;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
+import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.Toast;
+
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -57,26 +61,22 @@ import androidx.core.os.BundleCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import app.k9mail.core.ui.legacy.designsystem.atom.icon.Icons;
+import app.k9mail.legacy.di.DI;
+import app.k9mail.legacy.message.controller.MessageReference;
+import app.k9mail.legacy.message.controller.MessagingListener;
+import app.k9mail.legacy.message.controller.SimpleMessagingListener;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
-import com.fsck.k9.activity.compose.MessageComposeInAppNotificationFragment;
-import com.fsck.k9.ui.settings.account.AccountSettingsActivity;
-import com.fsck.k9.ui.settings.account.AccountSettingsFragment;
-import kotlin.Unit;
-import net.thunderbird.core.android.account.LegacyAccountDto;
-import app.k9mail.legacy.di.DI;
-import net.thunderbird.core.android.account.Identity;
 import com.fsck.k9.K9;
-import com.fsck.k9.Preferences;
 import com.fsck.k9.activity.MessageLoaderHelper.MessageLoaderCallbacks;
 import com.fsck.k9.activity.compose.AttachmentPresenter;
 import com.fsck.k9.activity.compose.AttachmentPresenter.AttachmentMvpView;
 import com.fsck.k9.activity.compose.AttachmentPresenter.WaitingAction;
-import app.k9mail.core.android.common.camera.CameraCaptureHandler;
 import com.fsck.k9.activity.compose.ComposeCryptoStatus;
 import com.fsck.k9.activity.compose.ComposeCryptoStatus.SendErrorState;
 import com.fsck.k9.activity.compose.IdentityAdapter;
 import com.fsck.k9.activity.compose.IdentityAdapter.IdentityContainer;
+import com.fsck.k9.activity.compose.MessageComposeInAppNotificationFragment;
 import com.fsck.k9.activity.compose.PgpEnabledErrorDialog.OnOpenPgpDisableListener;
 import com.fsck.k9.activity.compose.PgpInlineDialog.OnOpenPgpInlineChangeListener;
 import com.fsck.k9.activity.compose.PgpSignOnlyDialog.OnOpenPgpSignOnlyChangeListener;
@@ -85,12 +85,10 @@ import com.fsck.k9.activity.compose.RecipientPresenter;
 import com.fsck.k9.activity.compose.ReplyToPresenter;
 import com.fsck.k9.activity.compose.ReplyToView;
 import com.fsck.k9.activity.compose.SaveMessageTask;
+import com.fsck.k9.activity.listener.RecipientExpanderListener;
 import com.fsck.k9.activity.misc.Attachment;
 import com.fsck.k9.autocrypt.AutocryptDraftStateHeaderParser;
-import app.k9mail.legacy.message.controller.MessageReference;
 import com.fsck.k9.controller.MessagingController;
-import app.k9mail.legacy.message.controller.MessagingListener;
-import app.k9mail.legacy.message.controller.SimpleMessagingListener;
 import com.fsck.k9.fragment.AttachmentDownloadDialogFragment;
 import com.fsck.k9.fragment.AttachmentDownloadDialogFragment.AttachmentDownloadCancelListener;
 import com.fsck.k9.fragment.ProgressDialogFragment;
@@ -102,11 +100,8 @@ import com.fsck.k9.helper.MailTo;
 import com.fsck.k9.helper.ReplyToParser;
 import com.fsck.k9.helper.SimpleTextWatcher;
 import com.fsck.k9.helper.Utility;
-import net.thunderbird.core.android.network.ConnectivityManager;
-import net.thunderbird.core.common.mail.Flag;
 import com.fsck.k9.mail.Message;
 import com.fsck.k9.mail.Message.RecipientType;
-import net.thunderbird.core.common.exception.MessagingException;
 import com.fsck.k9.mail.internet.MimeMessage;
 import com.fsck.k9.mailstore.LocalMessage;
 import com.fsck.k9.mailstore.MessageViewInfo;
@@ -121,25 +116,47 @@ import com.fsck.k9.message.QuotedTextMode;
 import com.fsck.k9.message.SmimeMessageBuilder;
 import com.fsck.k9.message.SimpleMessageBuilder;
 import com.fsck.k9.message.SimpleMessageFormat;
+import com.fsck.k9.message.html.DisplayHtml;
 import com.fsck.k9.ui.R;
 import com.fsck.k9.ui.base.BaseActivity;
+import com.fsck.k9.ui.compose.ComposeMessageFormatDecider;
 import com.fsck.k9.ui.compose.IntentData;
 import com.fsck.k9.ui.compose.IntentDataMapper;
 import com.fsck.k9.ui.compose.QuotedMessageMvpView;
 import com.fsck.k9.ui.compose.QuotedMessagePresenter;
 import com.fsck.k9.ui.compose.WrapUriTextWatcher;
+import com.fsck.k9.ui.helper.DisplayHtmlUiFactory;
 import com.fsck.k9.ui.helper.SizeFormatter;
 import com.fsck.k9.ui.messagelist.DefaultFolderProvider;
+import com.fsck.k9.ui.settings.account.AccountSettingsActivity;
+import com.fsck.k9.ui.settings.account.AccountSettingsFragment;
+import com.fsck.k9.view.MessageWebView;
+import com.fsck.k9.view.WebViewConfigProvider;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textview.MaterialTextView;
-import net.thunderbird.core.android.account.MessageFormat;
+import kotlin.Unit;
+import kotlin.jvm.functions.Function1;
+import net.thunderbird.components.core.logging.Logger;
+import net.thunderbird.components.core.outcome.OutcomeKt;
+import net.thunderbird.core.android.account.Identity;
+import net.thunderbird.core.android.account.LegacyAccount;
+import net.thunderbird.core.android.account.LegacyAccountManager;
+import net.thunderbird.core.android.common.camera.CameraCaptureHandler;
+import net.thunderbird.core.android.common.startup.DatabaseUpgradeInterceptor;
 import net.thunderbird.core.android.contact.ContactIntentHelper;
+import net.thunderbird.core.android.network.ConnectivityManager;
+import net.thunderbird.core.common.exception.MessagingException;
+import net.thunderbird.core.common.mail.Flag;
 import net.thunderbird.core.featureflag.FeatureFlagProvider;
-import net.thunderbird.core.featureflag.compat.FeatureFlagProviderCompat;
-import net.thunderbird.core.outcome.OutcomeKt;
+import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey;
 import net.thunderbird.core.preference.GeneralSettingsManager;
 import net.thunderbird.core.ui.theme.manager.ThemeManager;
+import net.thunderbird.feature.account.AccountId;
+import net.thunderbird.feature.account.AccountIdFactory;
+import net.thunderbird.feature.account.usecase.GetDefaultAccountId;
 import net.thunderbird.feature.mail.message.composer.dialog.SentFolderNotFoundConfirmationDialogFragmentFactory;
+import net.thunderbird.feature.mail.message.composer.signature.HtmlSignatureSanitizer;
+import net.thunderbird.feature.mail.message.composer.signature.SignaturePreviewWebView;
 import net.thunderbird.feature.notification.api.command.outcome.CommandExecutionFailed;
 import net.thunderbird.feature.notification.api.content.NotificationFactoryCoroutineCompat;
 import net.thunderbird.feature.notification.api.content.SentFolderNotFoundNotification;
@@ -148,17 +165,19 @@ import net.thunderbird.feature.notification.api.dismisser.compat.NotificationDis
 import net.thunderbird.feature.notification.api.sender.NotificationSender;
 import net.thunderbird.feature.notification.api.sender.compat.NotificationSenderCompat;
 import net.thunderbird.feature.search.legacy.LocalMessageSearch;
+import net.thunderbird.legacy.logging.Log;
 import org.openintents.openpgp.OpenPgpApiManager;
 import org.openintents.openpgp.util.OpenPgpIntentStarter;
-import net.thunderbird.core.android.common.startup.DatabaseUpgradeInterceptor;
-import net.thunderbird.core.logging.legacy.Log;
+
 import static com.fsck.k9.activity.compose.AttachmentPresenter.REQUEST_CODE_ATTACHMENT_URI;
-import static app.k9mail.core.android.common.camera.CameraCaptureHandler.CAMERA_PERMISSION_REQUEST_CODE;
-import static app.k9mail.core.android.common.camera.CameraCaptureHandler.REQUEST_IMAGE_CAPTURE;
+import static net.thunderbird.core.android.common.camera.CameraCaptureHandler.CAMERA_PERMISSION_REQUEST_CODE;
+import static net.thunderbird.core.android.common.camera.CameraCaptureHandler.REQUEST_IMAGE_CAPTURE;
 import static net.thunderbird.feature.mail.message.composer.dialog.SentFolderNotFoundConfirmationDialogFragmentFactory.ACCOUNT_UUID_ARG;
 import static net.thunderbird.feature.mail.message.composer.dialog.SentFolderNotFoundConfirmationDialogFragmentFactory.RESULT_CODE_ASSIGN_SENT_FOLDER_REQUEST_KEY;
 import static net.thunderbird.feature.mail.message.composer.dialog.SentFolderNotFoundConfirmationDialogFragmentFactory.RESULT_CODE_SEND_AND_DELETE_REQUEST_KEY;
 import static net.thunderbird.feature.notification.api.content.SentFolderNotFoundNotificationKt.SentFolderNotFoundNotification;
+import static org.koin.core.parameter.ParametersHolderKt.parametersOf;
+import static org.koin.java.KoinJavaComponent.get;
 
 
 @SuppressWarnings("deprecation") // TODO get rid of activity dialogs and indeterminate progress bars
@@ -167,6 +186,8 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     OnOpenPgpInlineChangeListener, OnOpenPgpSignOnlyChangeListener, MessageBuilder.Callback,
     AttachmentPresenter.AttachmentsChangedListener, OnOpenPgpDisableListener {
 
+    private static final String TAG = "MessageCompose";
+    private final Logger logger = get(Logger.class);
     private static final int DIALOG_SAVE_OR_DISCARD_DRAFT_MESSAGE = 1;
     private static final int DIALOG_CONFIRM_DISCARD_ON_BACK = 2;
 
@@ -205,6 +226,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             "com.fsck.k9.activity.MessageCompose.activeInAppNotifications";
 
     private static final String FRAGMENT_WAITING_FOR_ATTACHMENT = "waitingForAttachment";
+    private static final String FRAGMENT_ENCRYPTING_MESSAGE = "encryptingMessage";
 
     private static final int MSG_PROGRESS_ON = 1;
     private static final int MSG_PROGRESS_OFF = 2;
@@ -230,8 +252,12 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private final MessageLoaderHelperFactory messageLoaderHelperFactory = DI.get(MessageLoaderHelperFactory.class);
     private final DefaultFolderProvider defaultFolderProvider = DI.get(DefaultFolderProvider.class);
     private final MessagingController messagingController = DI.get(MessagingController.class);
-    private final Preferences preferences = DI.get(Preferences.class);
+    private final LegacyAccountManager accountManager = DI.get(LegacyAccountManager.class);
+    private final GetDefaultAccountId getDefaultAccountId = DI.get(GetDefaultAccountId.class);
     private final GeneralSettingsManager generalSettingsManager = DI.get(GeneralSettingsManager.class);
+    private final WebViewConfigProvider webViewConfigProvider = DI.get(WebViewConfigProvider.class);
+    private final DisplayHtml displayHtml = DI.get(DisplayHtmlUiFactory.class).createForMessageCompose();
+    private final HtmlSignatureSanitizer htmlSignatureSanitizer = DI.get(HtmlSignatureSanitizer.class);
 
     private final IntentDataMapper indentDataMapper = DI.get(IntentDataMapper.class);
 
@@ -243,6 +269,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private final NotificationSenderCompat notificationSenderCompat = new NotificationSenderCompat(notificationSender);
     private final NotificationDismisser notificationDismisser = DI.get(NotificationDismisser.class);
     private final ConnectivityManager connectivityManager = DI.get(ConnectivityManager.class);
+
     private final NotificationDismisserCompat notificationDismisserCompat =
         new NotificationDismisserCompat(notificationDismisser);
     private final SentFolderNotFoundConfirmationDialogFragmentFactory sentFolderNotFoundDialogFragmentFactory =
@@ -251,6 +278,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private final Set<Integer> activeInAppNotifications = new HashSet<>();
 
     private QuotedMessagePresenter quotedMessagePresenter;
+    private ComposeMessageFormatDecider messageFormatDecider;
     private MessageLoaderHelper messageLoaderHelper;
     private AttachmentPresenter attachmentPresenter;
     private SizeFormatter sizeFormatter;
@@ -258,7 +286,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     /**
      * The account used for message composition.
      */
-    private LegacyAccountDto account;
+    private LegacyAccount account;
     private Identity identity;
     private boolean identityChanged = false;
     private boolean signatureChanged = false;
@@ -272,6 +300,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
      * have already been added from the restore of the view state.
      */
     private boolean relatedMessageProcessed = false;
+    private MessageLoaderCallbacks messageLoaderCallbacks;
     private MessageViewInfo currentMessageViewInfo;
 
     private RecipientPresenter recipientPresenter;
@@ -293,6 +322,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private MaterialTextView chooseIdentityView;
     private EditText subjectView;
     private EditText signatureView;
+    private MessageWebView signatureHtmlPreview;
     private EditText messageContentView;
     private LinearLayout attachmentsView;
 
@@ -314,6 +344,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        cameraCaptureHandler.restoreInstanceState(savedInstanceState);
 
         if (databaseUpgradeInterceptor.checkAndHandleUpgrade(this, getIntent())) {
             finish();
@@ -343,7 +374,10 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         fetchAccount(intent);
 
         if (account == null) {
-            account = preferences.getDefaultAccount();
+            AccountId defaultAccountId = getDefaultAccountId.invoke();
+            if (defaultAccountId != null) {
+                account = accountManager.findById(defaultAccountId);
+            }
         }
 
         if (account == null) {
@@ -366,11 +400,11 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         replyToPresenter = new ReplyToPresenter(replyToView);
 
         RecipientMvpView recipientMvpView = new RecipientMvpView(this);
-        MessageLoaderCallbacks messageLoaderCallbacks = new MessageComposeMessageLoaderCallback(recipientMvpView);
+        messageLoaderCallbacks = new MessageComposeMessageLoaderCallback(recipientMvpView);
         ComposePgpInlineDecider composePgpInlineDecider = new ComposePgpInlineDecider();
         ComposePgpEnableByDefaultDecider composePgpEnableByDefaultDecider = new ComposePgpEnableByDefaultDecider();
 
-        OpenPgpApiManager openPgpApiManager = new OpenPgpApiManager(getApplicationContext(), this);
+        OpenPgpApiManager openPgpApiManager = get(OpenPgpApiManager.class, null, () -> parametersOf(this));
         recipientPresenter = new RecipientPresenter(getApplicationContext(), getSupportLoaderManager(),
                 openPgpApiManager, recipientMvpView, account, composePgpInlineDecider, composePgpEnableByDefaultDecider,
                 AutocryptStatusInteractor.Companion.getInstance(), new ReplyToParser(),
@@ -381,18 +415,25 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
 
         subjectView = findViewById(R.id.subject);
         subjectView.getInputExtras(true).putBoolean("allowEmoji", true);
+        applyIncognitoKeyboardSetting(subjectView);
 
         EditText upperSignature = findViewById(R.id.upper_signature);
         EditText lowerSignature = findViewById(R.id.lower_signature);
+        applyIncognitoKeyboardSetting(upperSignature);
+        applyIncognitoKeyboardSetting(lowerSignature);
+        final MessageWebView upperSignaturePreview = findViewById(R.id.upper_signature_html_preview);
+        final MessageWebView lowerSignaturePreview = findViewById(R.id.lower_signature_html_preview);
 
 
         QuotedMessageMvpView quotedMessageMvpView = new QuotedMessageMvpView(this);
         quotedMessagePresenter = new QuotedMessagePresenter(this, quotedMessageMvpView, account);
+        messageFormatDecider = new ComposeMessageFormatDecider(quotedMessagePresenter);
         attachmentPresenter = new AttachmentPresenter(getApplicationContext(), attachmentMvpView,
                 getSupportLoaderManager(), this);
 
         messageContentView = findViewById(R.id.message_content);
         messageContentView.getInputExtras(true).putBoolean("allowEmoji", true);
+        applyIncognitoKeyboardSetting(messageContentView);
 
         attachmentsView = findViewById(R.id.attachments);
 
@@ -417,9 +458,21 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         quotedMessageMvpView.addTextChangedListener(new WrapUriTextWatcher());
 
         subjectView.addTextChangedListener(draftNeedsChangingTextWatcher);
+        subjectView.addTextChangedListener(
+            new RecipientExpanderListener(
+                recipientPresenter::isRecipientExpanderExpanded,
+                this::triggerNonRecipientFieldFocused
+            )
+        );
 
         messageContentView.addTextChangedListener(draftNeedsChangingTextWatcher);
         messageContentView.addTextChangedListener(new WrapUriTextWatcher());
+        messageContentView.addTextChangedListener(
+            new RecipientExpanderListener(
+                recipientPresenter::isRecipientExpanderExpanded,
+                this::triggerNonRecipientFieldFocused
+            )
+        );
 
         /*
          * We set this to invisible by default. Other methods will turn it back on if it's
@@ -494,7 +547,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
                 this.action = Action.EDIT_DRAFT;
             } else {
                 // This shouldn't happen
-                Log.w("MessageCompose was started with an unsupported action");
+                Log.w(TAG, "MessageCompose was started with an unsupported action");
                 this.action = Action.COMPOSE;
             }
         }
@@ -505,16 +558,23 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
 
         if (account.isSignatureBeforeQuotedText()) {
             signatureView = upperSignature;
+            signatureHtmlPreview = upperSignaturePreview;
             lowerSignature.setVisibility(View.GONE);
+            lowerSignaturePreview.setVisibility(View.GONE);
         } else {
             signatureView = lowerSignature;
+            signatureHtmlPreview = lowerSignaturePreview;
             upperSignature.setVisibility(View.GONE);
+            upperSignaturePreview.setVisibility(View.GONE);
         }
+        SignaturePreviewWebView.configureForSignaturePreview(
+                signatureHtmlPreview, webViewConfigProvider.createForMessageCompose());
         updateSignature();
         signatureView.addTextChangedListener(signTextWatcher);
 
         if (!identity.getSignatureUse()) {
             signatureView.setVisibility(View.GONE);
+            signatureHtmlPreview.setVisibility(View.GONE);
         }
 
         requestReadReceipt = account.isMessageReadReceipt();
@@ -616,12 +676,18 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         String messageReferenceString = intent.getStringExtra(EXTRA_MESSAGE_REFERENCE);
         relatedMessageReference = MessageReference.parse(messageReferenceString);
 
-        final String accountUuid = (relatedMessageReference != null) ?
-            relatedMessageReference.getAccountUuid() :
-            intent.getStringExtra(EXTRA_ACCOUNT);
+        AccountId accountId = null;
+        if (relatedMessageReference != null) {
+            accountId = relatedMessageReference.getAccountId();
+        } else {
+            String accountUuid = intent.getStringExtra(EXTRA_ACCOUNT);
+            if (accountUuid != null) {
+                accountId = AccountIdFactory.INSTANCE.of(accountUuid);
+            }
+        }
 
-        if (accountUuid != null) {
-            account = preferences.getAccount(accountUuid);
+        if (accountId != null) {
+            account = accountManager.findById(accountId);
         }
     }
 
@@ -641,7 +707,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private void triggerIfNeededSentFolderNotFoundInAppNotification() {
         if (account != null && account.isUploadSentMessages() && !account.hasSentFolder()) {
             final SentFolderNotFoundNotification notification = NotificationFactoryCoroutineCompat.create(
-                continuation -> SentFolderNotFoundNotification(account.getUuid(), continuation)
+                continuation -> SentFolderNotFoundNotification(account.getId(), continuation)
             );
             notificationSenderCompat.send(notification, outcome -> {
                 OutcomeKt.handle(
@@ -654,7 +720,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
                         final Throwable throwable = failure instanceof CommandExecutionFailed<?>
                             ? ((CommandExecutionFailed<?>) failure).getThrowable()
                             : null;
-                        Log.e(throwable, "Failed to send in-app notification. Failure = " + failure);
+                        Log.e(TAG, throwable, "Failed to send in-app notification. Failure = " + failure);
                         return Unit.INSTANCE;
                     });
             });
@@ -676,7 +742,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
                             final Throwable throwable = failure instanceof CommandExecutionFailed<?>
                                 ? ((CommandExecutionFailed<?>) failure).getThrowable()
                                 : null;
-                            Log.e(throwable, "Failed to dismiss in-app notification. Failure = " + failure);
+                            Log.e(TAG, throwable, "Failed to dismiss in-app notification. Failure = " + failure);
                             return Unit.INSTANCE;
                         }
                     );
@@ -729,6 +795,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         recipientPresenter.onSaveInstanceState(outState);
         quotedMessagePresenter.onSaveInstanceState(outState);
         attachmentPresenter.onSaveInstanceState(outState);
+        cameraCaptureHandler.saveInstanceState(outState);
     }
 
     @Override
@@ -784,7 +851,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
 
         ComposeCryptoStatus cryptoStatus = recipientPresenter.getCurrentCachedCryptoStatus();
         if (cryptoStatus == null) {
-            Log.w("Couldn't retrieve crypto status; not creating MessageBuilder!");
+            Log.w(TAG, "Couldn't retrieve crypto status; not creating MessageBuilder!");
             return null;
         }
 
@@ -812,7 +879,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
                 return null;
             }
 
-            PgpMessageBuilder pgpBuilder = PgpMessageBuilder.newInstance();
+            PgpMessageBuilder pgpBuilder = PgpMessageBuilder.newInstance(logger);
             recipientPresenter.builderSetProperties(pgpBuilder, cryptoStatus);
             builder = pgpBuilder;
         } else {
@@ -861,7 +928,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             return;
         }
 
-        if (attachmentPresenter.checkOkForSendingOrDraftSaving()) {
+        if (attachmentPresenter.checkOkForSendingOrDraftSaving(WaitingAction.SEND)) {
             return;
         }
 
@@ -901,9 +968,9 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             } else if (button == smimeSignCheckbox && !checked) {
                 smimeEncryptCheckbox.setChecked(false);
             }
-            account.setSmimeSign(smimeSignCheckbox.isChecked());
-            account.setSmimeEncrypt(smimeEncryptCheckbox.isChecked());
-            preferences.saveAccount(account);
+            boolean sign = smimeSignCheckbox.isChecked();
+            boolean encrypt = smimeEncryptCheckbox.isChecked();
+            updateAccount(latestAccount -> latestAccount.updateSmimeChoice(sign, encrypt));
         };
         smimeSignCheckbox.setOnCheckedChangeListener(listener);
         smimeEncryptCheckbox.setOnCheckedChangeListener(listener);
@@ -970,9 +1037,20 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
 
     /** Turn S/MIME off for this account and forget the provider binding, then persist. */
     private void disableSmimeForAccount() {
-        account.setSmimeEnabled(false);
-        account.setSmimeProvider(null);
-        preferences.saveAccount(account);
+        updateAccount(LegacyAccount::disableSmime);
+    }
+
+    /**
+     * Changes the stored account. An account object is a snapshot, so the changed account replaces the one this
+     * screen holds.
+     */
+    private void updateAccount(Function1<LegacyAccount, LegacyAccount> transform) {
+        LegacyAccount updatedAccount = accountManager.updateSync(account.getId(), transform);
+        if (updatedAccount != null) {
+            account = updatedAccount;
+            recipientPresenter.onAccountUpdated(updatedAccount);
+            quotedMessagePresenter.onSwitchAccount(updatedAccount);
+        }
     }
 
     /** Open the CipherMail listing in Google Play (browser fallback if Play is absent). */
@@ -994,7 +1072,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
      * save once a folder is assigned.
      */
     private void openFolderSettingsToAssignDraftsFolder() {
-        AccountSettingsActivity.start(this, account.getUuid(), AccountSettingsFragment.PREFERENCE_FOLDERS);
+        AccountSettingsActivity.start(this, account.getId().toString(), AccountSettingsFragment.PREFERENCE_FOLDERS);
     }
 
     private void checkToSaveDraftAndSave() {
@@ -1003,7 +1081,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             return;
         }
 
-        if (attachmentPresenter.checkOkForSendingOrDraftSaving()) {
+        if (attachmentPresenter.checkOkForSendingOrDraftSaving(WaitingAction.SAVE)) {
             return;
         }
 
@@ -1017,6 +1095,11 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         }
 
         if (!changesMadeSinceLastSave) {
+            return;
+        }
+
+        if (attachmentPresenter.hasMissingDraftParts()) {
+            // Saving now would remove the parts that were not downloaded from the server.
             return;
         }
 
@@ -1039,7 +1122,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
 
         if (account.isUploadSentMessages()
             && !ignoreSentFolderNotAssigned && !account.hasSentFolder()) {
-            sentFolderNotFoundDialogFragmentFactory.show(account.getUuid(), getSupportFragmentManager());
+            sentFolderNotFoundDialogFragmentFactory.show(account.getId().toString(), getSupportFragmentManager());
             return;
         }
 
@@ -1053,13 +1136,40 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             draftSavedAfterSendFailure = false;
             changesMadeSinceLastSave = false;
             setProgressBarIndeterminateVisibility(true);
+            showEncryptedMessageProgressIndicatorIfNeeded();
             currentMessageBuilder.buildAsync(this);
+        }
+    }
+
+    private void showEncryptedMessageProgressIndicatorIfNeeded() {
+        ComposeCryptoStatus cryptoStatus = recipientPresenter.getCurrentCachedCryptoStatus();
+        boolean hasAttachments = !attachmentPresenter.getAttachments().isEmpty();
+        if (cryptoStatus == null || !cryptoStatus.isEncryptionEnabled() || !hasAttachments) {
+            return;
+        }
+
+        FragmentManager fragmentManager = getSupportFragmentManager();
+        if (fragmentManager.findFragmentByTag(FRAGMENT_ENCRYPTING_MESSAGE) != null) {
+            return;
+        }
+
+        ProgressDialogFragment fragment = ProgressDialogFragment.Companion.newInstance(
+                getString(R.string.fetching_attachment_dialog_title_send),
+                getString(R.string.message_compose_encrypting_message));
+        fragment.setCancelable(false);
+        fragment.show(fragmentManager, FRAGMENT_ENCRYPTING_MESSAGE);
+    }
+
+    private void dismissEncryptedMessageProgressIndicator() {
+        Fragment fragment = getSupportFragmentManager().findFragmentByTag(FRAGMENT_ENCRYPTING_MESSAGE);
+        if (fragment instanceof ProgressDialogFragment) {
+            ((ProgressDialogFragment) fragment).dismiss();
         }
     }
 
     private void onDiscard() {
         if (draftMessageId != null) {
-            messagingController.deleteDraft(account, draftMessageId);
+            messagingController.deleteDraft(account.getId(), draftMessageId);
         }
         internalMessageHandler.sendEmptyMessage(MSG_DISCARDED_DRAFT);
         finishWithoutChanges();
@@ -1105,10 +1215,11 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             if ((requestCode & REQUEST_MASK_MESSAGE_BUILDER) == REQUEST_MASK_MESSAGE_BUILDER) {
                 requestCode ^= REQUEST_MASK_MESSAGE_BUILDER;
                 if (currentMessageBuilder == null) {
-                    Log.e("Got a message builder activity result for no message builder, " +
+                    Log.e(TAG, "Got a message builder activity result for no message builder, " +
                             "this is an illegal state!");
                     return;
                 }
+                showEncryptedMessageProgressIndicatorIfNeeded();
                 currentMessageBuilder.onActivityResult(requestCode, resultCode, data, this);
                 return;
             }
@@ -1132,8 +1243,13 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             }
 
             if (requestCode == REQUEST_IMAGE_CAPTURE && resultCode == Activity.RESULT_OK) {
+                final Uri capturedImageUri = cameraCaptureHandler.getCapturedImageUri();
+                if (capturedImageUri == null) {
+                    Toast.makeText(this, R.string.camera_capture_lost, Toast.LENGTH_LONG).show();
+                    return;
+                }
                 Intent intent = new Intent();
-                intent.setData(cameraCaptureHandler.getCapturedImageUri());
+                intent.setData(capturedImageUri);
                 attachmentPresenter.onActivityResult(resultCode, REQUEST_CODE_ATTACHMENT_URI, intent);
                 return;
             }
@@ -1155,9 +1271,9 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     }
 
 
-    private void onAccountChosen(LegacyAccountDto account, Identity identity) {
+    private void onAccountChosen(LegacyAccount account, Identity identity) {
         if (!this.account.equals(account)) {
-            Log.v("Switching account from %s to %s", this.account, account);
+            Log.v(TAG, "Switching account from %s to %s", this.account.getId(), account.getId());
 
             // on draft edit, make sure we don't keep previous message UID
             if (action == Action.EDIT_DRAFT) {
@@ -1167,7 +1283,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             // test whether there is something to save
             if (changesMadeSinceLastSave || (draftMessageId != null)) {
                 final Long previousDraftId = draftMessageId;
-                final LegacyAccountDto previousAccount = this.account;
+                final AccountId previousAccountId = this.account.getId();
 
                 // make current message appear as new
                 draftMessageId = null;
@@ -1175,13 +1291,13 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
                 // actual account switch
                 this.account = account;
 
-                Log.v("Account switch, saving new draft in new account");
+                Log.v(TAG, "Account switch, saving new draft in new account");
                 checkToSaveDraftImplicitly();
 
                 if (previousDraftId != null) {
-                    Log.v("Account switch, deleting draft from previous account: %d", previousDraftId);
+                    Log.v(TAG, "Account switch, deleting draft from previous account: %d", previousDraftId);
 
-                    messagingController.deleteDraft(previousAccount, previousDraftId);
+                    messagingController.deleteDraft(previousAccountId, previousDraftId);
                 }
             } else {
                 this.account = account;
@@ -1237,6 +1353,20 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         recipientPresenter.onSwitchIdentity();
     }
 
+    private void applyIncognitoKeyboardSetting(EditText editText) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return;
+        }
+
+        boolean incognitoKeyboardEnabled = generalSettingsManager.getConfig().getPrivacy().isIncognitoKeyboardEnabled();
+        int imeOptions = editText.getImeOptions();
+        if (incognitoKeyboardEnabled) {
+            editText.setImeOptions(imeOptions | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        } else {
+            editText.setImeOptions(imeOptions & ~EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        }
+    }
+
     private void updateFrom() {
         chooseIdentityView.setText(identity.getEmail());
     }
@@ -1245,9 +1375,22 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         if (identity.getSignatureUse()) {
             String signature = CrLfConverter.toLf(identity.getSignature());
             signatureView.setText(signature);
-            signatureView.setVisibility(View.VISIBLE);
+            // The plain EditText can't render HTML, so for HTML signatures we hide it and
+            // show a rendered preview in a WebView instead. The EditText still holds the
+            // raw HTML so signatureView.getText() continues to feed the outgoing message.
+            if (identity.getSignatureIsHtml() && signature != null) {
+                signatureView.setVisibility(View.GONE);
+                final String sanitizedSignature = htmlSignatureSanitizer.sanitize(signature);
+                final String document = displayHtml.wrapMessageContent(sanitizedSignature);
+                signatureHtmlPreview.displayHtmlContentWithInlineAttachments(document, null, null);
+                signatureHtmlPreview.setVisibility(View.VISIBLE);
+            } else {
+                signatureHtmlPreview.setVisibility(View.GONE);
+                signatureView.setVisibility(View.VISIBLE);
+            }
         } else {
             signatureView.setVisibility(View.GONE);
+            signatureHtmlPreview.setVisibility(View.GONE);
         }
     }
 
@@ -1256,10 +1399,16 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         int id = v.getId();
         if (id == R.id.message_content || id == R.id.subject) {
             if (hasFocus) {
-                replyToPresenter.onNonRecipientFieldFocused();
-                recipientPresenter.onNonRecipientFieldFocused();
+                triggerNonRecipientFieldFocused();
             }
         }
+    }
+
+    // return Unit to allow this::triggerNonRecipientFieldFocused usage with () -> Unit
+    private Unit triggerNonRecipientFieldFocused() {
+        replyToPresenter.onNonRecipientFieldFocused();
+        recipientPresenter.onNonRecipientFieldFocused();
+        return Unit.INSTANCE;
     }
 
     @Override
@@ -1396,9 +1545,9 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     }
 
     private void openDefaultFolder() {
-        long folderId = defaultFolderProvider.getDefaultFolder(account);
+        long folderId = defaultFolderProvider.getDefaultFolder(account.getId());
         LocalMessageSearch search = new LocalMessageSearch();
-        search.addAccountUuid(account.getUuid());
+        search.addAccountId(account.getId());
         search.addAllowedFolder(folderId);
         MessageHomeActivity.actionDisplaySearch(this, search, false, true);
         finish();
@@ -1569,7 +1718,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
                     break;
                 }
                 default: {
-                    Log.w("processSourceMessage() called with unsupported action");
+                    Log.w(TAG, "processSourceMessage() called with unsupported action");
                     break;
                 }
             }
@@ -1578,7 +1727,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
              * Let the user continue composing their message even if we have a problem processing
              * the source message. Log it as an error, though.
              */
-            Log.e(e, "Error while processing source message: ");
+            Log.e(TAG, e, "Error while processing source message: ");
         } finally {
             relatedMessageProcessed = true;
             changesMadeSinceLastSave = false;
@@ -1620,7 +1769,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             }
 
         } else {
-            Log.d("could not get Message-ID.");
+            Log.d(TAG, "could not get Message-ID.");
         }
 
         // Quote the message and setup the UI.
@@ -1650,7 +1799,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             repliedToMessageId = message.getMessageId();
             referencedMessageIds = repliedToMessageId;
         } else {
-            Log.d("could not get Message-ID.");
+            Log.d(TAG, "could not get Message-ID.");
         }
 
         // Quote the message and setup the UI.
@@ -1692,7 +1841,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         }
 
         if (!relatedMessageProcessed) {
-            attachmentPresenter.loadAllAvailableAttachments(messageViewInfo);
+            attachmentPresenter.processDraftMessage(messageViewInfo);
         }
 
         // Decode the identity header when loading a draft.
@@ -1705,19 +1854,32 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
 
         if (identityHeaders.length > 0 && identityHeaders[0] != null) {
             k9identity = IdentityHeaderParser.parse(identityHeaders[0]);
+        } else {
+            // This message has no identity metadata because it wasn't saved as a draft. That's
+            // true of any message we sent (including one stuck in the Outbox after a failed
+            // send), and also of any message we received. Fall back to matching the message's
+            // sender against the account's identities.
+            Identity senderIdentity = IdentityHelper.getSenderIdentityFromMessage(account, message);
+            if (senderIdentity != null) {
+                identity = senderIdentity;
+            }
         }
 
         Identity newIdentity = new Identity();
         if (k9identity.containsKey(IdentityField.SIGNATURE)) {
+            final String signatureIsHtml = k9identity.get(IdentityField.SIGNATURE_IS_HTML);
             newIdentity = newIdentity
                     .withSignatureUse(true)
-                    .withSignature(k9identity.get(IdentityField.SIGNATURE));
+                    .withSignature(k9identity.get(IdentityField.SIGNATURE))
+                    .withSignatureIsHtml(!"".equals(signatureIsHtml) && Boolean.parseBoolean(signatureIsHtml));
             signatureChanged = true;
         } else {
             if (message instanceof LocalMessage) {
                 newIdentity = newIdentity.withSignatureUse(((LocalMessage) message).getFolder().getSignatureUse());
             }
-            newIdentity = newIdentity.withSignature(identity.getSignature());
+            newIdentity = newIdentity
+                    .withSignature(identity.getSignature())
+                    .withSignatureIsHtml(identity.getSignatureIsHtml());
         }
 
         if (k9identity.containsKey(IdentityField.NAME)) {
@@ -1741,7 +1903,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
 
             if (messageReference != null) {
                 // Check if this is a valid account in our database
-                LegacyAccountDto account = preferences.getAccount(messageReference.getAccountUuid());
+                LegacyAccount account = accountManager.findById(messageReference.getAccountId());
                 if (account != null) {
                     relatedMessageReference = messageReference;
                 }
@@ -1758,9 +1920,9 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     }
 
     static class SendMessageTask extends AsyncTask<Void, Void, Void> {
+
         final MessagingController messagingController;
-        final Preferences preferences;
-        final LegacyAccountDto account;
+        final AccountId account;
         final Contacts contacts;
         final Message message;
         final Long draftId;
@@ -1768,12 +1930,11 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         final MessageReference messageReference;
         final Flag flag;
 
-        SendMessageTask(MessagingController messagingController, Preferences preferences, LegacyAccountDto account,
+        SendMessageTask(MessagingController messagingController, AccountId accountId,
                 Contacts contacts, Message message, Long draftId, String plaintextSubject,
                 MessageReference messageReference, Flag flag) {
             this.messagingController = messagingController;
-            this.preferences = preferences;
-            this.account = account;
+            this.account = accountId;
             this.contacts = contacts;
             this.message = message;
             this.draftId = draftId;
@@ -1790,7 +1951,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
                 contacts.markAsContacted(message.getRecipients(RecipientType.BCC));
                 addFlagToReferencedMessage();
             } catch (Exception e) {
-                Log.e(e, "Failed to mark contact as contacted.");
+                Log.e(TAG, e, "Failed to mark contact as contacted.");
             }
 
             messagingController.sendMessage(account, message, plaintextSubject, null);
@@ -1807,14 +1968,13 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
          **/
         private void addFlagToReferencedMessage() {
             if (messageReference != null && flag != null) {
-                String accountUuid = messageReference.getAccountUuid();
-                LegacyAccountDto account = preferences.getAccount(accountUuid);
+                AccountId accountId = messageReference.getAccountId();
                 long folderId = messageReference.getFolderId();
                 String sourceMessageUid = messageReference.getUid();
 
-                Log.d("Setting referenced message (%d, %s) flag to %s", folderId, sourceMessageUid, flag);
+                Log.d(TAG, "Setting referenced message (%d, %s) flag to %s", folderId, sourceMessageUid, flag);
 
-                messagingController.setFlag(account, folderId, sourceMessageUid, flag, true);
+                messagingController.setFlag(accountId, folderId, sourceMessageUid, flag, true);
             }
         }
     }
@@ -1852,41 +2012,18 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     }
 
     public void updateMessageFormat() {
-        MessageFormat origMessageFormat = account.getMessageFormat();
-        SimpleMessageFormat messageFormat;
-        if (origMessageFormat == MessageFormat.TEXT) {
-            // The user wants to send text/plain messages. We don't override that choice under
-            // any circumstances.
-            messageFormat = SimpleMessageFormat.TEXT;
-        } else if (quotedMessagePresenter.isForcePlainText()
-                && quotedMessagePresenter.includeQuotedText()) {
-            // Right now we send a text/plain-only message when the quoted text was edited, no
-            // matter what the user selected for the message format.
-            messageFormat = SimpleMessageFormat.TEXT;
-        } else if (recipientPresenter.isForceTextMessageFormat()) {
-            // Right now we only support PGP inline which doesn't play well with HTML. So force
-            // plain text in those cases.
-            messageFormat = SimpleMessageFormat.TEXT;
-        } else if (origMessageFormat == MessageFormat.AUTO) {
-            if (action == Action.COMPOSE || quotedMessagePresenter.isQuotedTextText() ||
-                    !quotedMessagePresenter.includeQuotedText()) {
-                // If the message format is set to "AUTO" we use text/plain whenever possible. That
-                // is, when composing new messages and replying to or forwarding text/plain
-                // messages.
-                messageFormat = SimpleMessageFormat.TEXT;
-            } else {
-                messageFormat = SimpleMessageFormat.HTML;
-            }
-        } else {
-            // In all other cases use HTML
-            messageFormat = SimpleMessageFormat.HTML;
-        }
-
+        SimpleMessageFormat messageFormat = messageFormatDecider.decide(
+                account.getMessageFormat(),
+                identity,
+                action,
+                recipientPresenter.isForceTextMessageFormat()
+        );
         setCurrentMessageFormat(messageFormat);
     }
 
     @Override
     public void onMessageBuildSuccess(MimeMessage message, boolean isDraft) {
+        dismissEncryptedMessageProgressIndicator();
         String plaintextSubject =
                 (currentMessageBuilder instanceof PgpMessageBuilder) ? currentMessageBuilder.getSubject() : null;
 
@@ -1894,7 +2031,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             changesMadeSinceLastSave = false;
             currentMessageBuilder = null;
 
-            new SaveMessageTask(messagingController, account, internalMessageHandler, message, draftMessageId,
+            new SaveMessageTask(messagingController, account.getId(), internalMessageHandler, message, draftMessageId,
                     plaintextSubject).execute();
             if (finishAfterDraftSaved) {
                 finish();
@@ -1903,7 +2040,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             }
         } else {
             currentMessageBuilder = null;
-            new SendMessageTask(messagingController, preferences, account, contacts, message,
+            new SendMessageTask(messagingController, account.getId(), contacts, message,
                     draftMessageId, plaintextSubject, relatedMessageReference, relatedFlag).execute();
             finish();
         }
@@ -1911,6 +2048,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
 
     @Override
     public void onMessageBuildCancel() {
+        dismissEncryptedMessageProgressIndicator();
         sendMessageHasBeenTriggered = false;
         currentMessageBuilder = null;
         setProgressBarIndeterminateVisibility(false);
@@ -1918,7 +2056,8 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
 
     @Override
     public void onMessageBuildException(MessagingException me) {
-        Log.e(me, "Error sending message");
+        dismissEncryptedMessageProgressIndicator();
+        Log.e(TAG, me, "Error sending message");
         boolean wasSendAttempt = sendMessageHasBeenTriggered;
         sendMessageHasBeenTriggered = false;
         currentMessageBuilder = null;
@@ -1954,11 +2093,12 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
 
     @Override
     public void onMessageBuildReturnPendingIntent(PendingIntent pendingIntent, int requestCode) {
+        dismissEncryptedMessageProgressIndicator();
         requestCode |= REQUEST_MASK_MESSAGE_BUILDER;
         try {
             OpenPgpIntentStarter.startIntentSenderForResult(this, pendingIntent.getIntentSender(), requestCode);
         } catch (SendIntentException e) {
-            Log.e(e, "Error starting pending intent from builder!");
+            Log.e(TAG, e, "Error starting pending intent from builder!");
         }
     }
 
@@ -1967,7 +2107,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         try {
             OpenPgpIntentStarter.startIntentSenderForResult(this, pendingIntent.getIntentSender(), requestCode);
         } catch (SendIntentException e) {
-            Log.e(e, "Error starting pending intent from builder!");
+            Log.e(TAG, e, "Error starting pending intent from builder!");
         }
     }
 
@@ -1984,7 +2124,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             } catch (MessagingException e) {
                 // Hm, if we couldn't populate the UI after source reprocessing, let's just delete it?
                 quotedMessagePresenter.showOrHideQuotedText(QuotedTextMode.HIDE);
-                Log.e(e, "Could not re-process source message; deleting quoted text to be safe.");
+                Log.e(TAG, e, "Could not re-process source message; deleting quoted text to be safe.");
             }
             updateMessageFormat();
         } else {
@@ -2014,7 +2154,15 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         @Override
         public void onMessageViewInfoLoadFinished(MessageViewInfo messageViewInfo) {
             internalMessageHandler.sendEmptyMessage(MSG_PROGRESS_OFF);
-            loadLocalMessageForDisplay(messageViewInfo, action);
+
+            // When a draft was incomplete, the attachment presenter asked for the complete message and we end up
+            // here a second time. The draft is already in the editor, and loadLocalMessageForDisplay() would add it
+            // once more as quoted text. So only the attachments that just arrived are picked up.
+            if (relatedMessageProcessed && action == Action.EDIT_DRAFT) {
+                attachmentPresenter.processDraftMessage(messageViewInfo);
+            } else {
+                loadLocalMessageForDisplay(messageViewInfo, action);
+            }
 
             if(!recipientPresenter.isToAddressAdded()) {
                 recipientMvpView.requestFocusOnToField();
@@ -2042,7 +2190,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
                 requestCode |= REQUEST_MASK_LOADER_HELPER;
                 OpenPgpIntentStarter.startIntentSenderForResult(MessageCompose.this, intentSender, requestCode);
             } catch (SendIntentException e) {
-                Log.e(e, "Irrecoverable error calling PendingIntent!");
+                Log.e(TAG, e, "Irrecoverable error calling PendingIntent!");
             }
 
             return true;
@@ -2053,7 +2201,9 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
+                    internalMessageHandler.sendEmptyMessage(MSG_PROGRESS_OFF);
                     Toast.makeText(MessageCompose.this, R.string.status_invalid_id_error, Toast.LENGTH_LONG).show();
+                    attachmentPresenter.onCompleteMessageDownloadFailed();
                 }
             });
         }
@@ -2063,7 +2213,9 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
+                    internalMessageHandler.sendEmptyMessage(MSG_PROGRESS_OFF);
                     Toast.makeText(MessageCompose.this, R.string.status_network_error, Toast.LENGTH_LONG).show();
+                    attachmentPresenter.onCompleteMessageDownloadFailed();
                 }
             });
         }
@@ -2075,15 +2227,15 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     }
 
     private void initializeInAppNotificationFragment() {
-        if (FeatureFlagProviderCompat
-            .provide(featureFlagProvider, "display_in_app_notifications")
+        if (featureFlagProvider
+            .provide(GeneratedFeatureFlagKey.DISPLAY_IN_APP_NOTIFICATIONS)
             .isDisabledOrUnavailable()) {
             return;
         }
 
-        final List<LegacyAccountDto> accounts = preferences.getAccounts();
+        final List<LegacyAccount> accounts = accountManager.findAll();
         if (accounts.isEmpty()) {
-            Log.w("Can't initialize in-app notifications. No accounts were found.");
+            Log.w(TAG, "Can't initialize in-app notifications. No accounts were found.");
             return;
         }
         final FragmentManager fragmentManager = getSupportFragmentManager();
@@ -2094,12 +2246,12 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             return;
         }
 
-        final ArrayList<String> uuids = new ArrayList<>();
-        for (LegacyAccountDto legacyAccountDto : accounts) {
-            uuids.add(legacyAccountDto.getUuid());
+        final ArrayList<String> accountIds = new ArrayList<>();
+        for (LegacyAccount legacyAccount : accounts) {
+            accountIds.add(legacyAccount.getId().toString());
         }
         final MessageComposeInAppNotificationFragment inAppNotificationFragment =
-            MessageComposeInAppNotificationFragment.newInstance(uuids);
+            MessageComposeInAppNotificationFragment.newInstance(accountIds);
         fragmentManager
             .beginTransaction()
             .add(R.id.message_compose_in_app_notifications_container, inAppNotificationFragment,
@@ -2111,16 +2263,16 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     public MessagingListener messagingListener = new SimpleMessagingListener() {
 
         @Override
-        public void messageUidChanged(LegacyAccountDto account, long folderId, String oldUid, String newUid) {
+        public void messageUidChanged(AccountId accountId, long folderId, String oldUid, String newUid) {
             if (relatedMessageReference == null) {
                 return;
             }
 
-            String sourceAccountUuid = relatedMessageReference.getAccountUuid();
+            AccountId sourceAccountId = relatedMessageReference.getAccountId();
             long sourceFolderId = relatedMessageReference.getFolderId();
             String sourceMessageUid = relatedMessageReference.getUid();
 
-            boolean changedMessageIsCurrent = account.getUuid().equals(sourceAccountUuid) &&
+            boolean changedMessageIsCurrent = accountId.equals(sourceAccountId) &&
                     folderId == sourceFolderId &&
                     oldUid.equals(sourceMessageUid);
 
@@ -2272,6 +2424,23 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         public void showMissingAttachmentsPartialMessageForwardWarning() {
             Toast.makeText(MessageCompose.this,
                     getString(R.string.message_compose_attachments_forward_toast), Toast.LENGTH_LONG).show();
+        }
+
+        @Override
+        public void downloadCompleteMessage() {
+            if (messageLoaderHelper == null) {
+                if (relatedMessageReference == null) {
+                    return;
+                }
+
+                // After a configuration change the draft is already processed, so onCreate() created no loader.
+                messageLoaderHelper = messageLoaderHelperFactory.createForMessageCompose(MessageCompose.this,
+                        getSupportLoaderManager(), getSupportFragmentManager(), messageLoaderCallbacks);
+                messageLoaderHelper.asyncStartOrResumeLoadingMessage(relatedMessageReference, null);
+            }
+
+            internalMessageHandler.sendEmptyMessage(MSG_PROGRESS_ON);
+            messageLoaderHelper.downloadCompleteMessage();
         }
     };
 

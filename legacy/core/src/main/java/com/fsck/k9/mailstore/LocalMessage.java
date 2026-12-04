@@ -13,6 +13,7 @@ import androidx.annotation.VisibleForTesting;
 import app.k9mail.legacy.message.controller.MessageReference;
 import com.fsck.k9.core.BuildConfig;
 import com.fsck.k9.mail.Address;
+import net.thunderbird.core.android.account.LegacyAccount;
 import net.thunderbird.core.common.mail.Flag;
 import net.thunderbird.core.common.exception.MessagingException;
 import com.fsck.k9.mail.MimeType;
@@ -21,12 +22,15 @@ import com.fsck.k9.mail.internet.MimeMessage;
 import com.fsck.k9.mail.message.MessageHeaderParser;
 import com.fsck.k9.mailstore.LockableDatabase.DbCallback;
 import app.k9mail.legacy.message.extractors.PreviewResult.PreviewType;
-import net.thunderbird.core.android.account.LegacyAccountDto;
-import net.thunderbird.core.logging.legacy.Log;
+import net.thunderbird.feature.account.AccountId;
+import net.thunderbird.legacy.logging.Log;
 import net.thunderbird.core.preference.GeneralSettingsManager;
+import net.thunderbird.feature.mail.message.list.LocalMessageUidPrefixProvider;
 
 
 public class LocalMessage extends MimeMessage {
+    private static final String TAG = "LocalMessage";
+
     private final LocalStore localStore;
 
     private long databaseId;
@@ -41,20 +45,25 @@ public class LocalMessage extends MimeMessage {
     private PreviewType previewType;
     private boolean headerNeedsUpdating = false;
     private LocalFolder mFolder;
-    private GeneralSettingsManager generalSettingsManager;
+    private final GeneralSettingsManager generalSettingsManager;
+    private final LocalMessageUidPrefixProvider localMessageUidPrefixProvider;
 
-    LocalMessage(LocalStore localStore, String uid, LocalFolder folder, GeneralSettingsManager generalSettingsManager) {
+    LocalMessage(LocalStore localStore, String uid, LocalFolder folder, GeneralSettingsManager generalSettingsManager,
+        LocalMessageUidPrefixProvider localMessageUidPrefixProvider) {
         this.localStore = localStore;
         this.mUid = uid;
         this.mFolder = folder;
         this.generalSettingsManager = generalSettingsManager;
+        this.localMessageUidPrefixProvider = localMessageUidPrefixProvider;
     }
 
-    LocalMessage(LocalStore localStore, long databaseId, LocalFolder folder, GeneralSettingsManager generalSettingsManager) {
+    LocalMessage(LocalStore localStore, long databaseId, LocalFolder folder, GeneralSettingsManager generalSettingsManager,
+        LocalMessageUidPrefixProvider localMessageUidPrefixProvider) {
         this.localStore = localStore;
         this.databaseId = databaseId;
         this.mFolder = folder;
         this.generalSettingsManager = generalSettingsManager;
+        this.localMessageUidPrefixProvider = localMessageUidPrefixProvider;
     }
 
 
@@ -79,7 +88,7 @@ public class LocalMessage extends MimeMessage {
 
                 catch (Exception e) {
                     if (!"X_BAD_FLAG".equals(flag)) {
-                        Log.w("Unable to parse flag %s", flag);
+                        Log.w(TAG, "Unable to parse flag %s", flag);
                     }
                 }
             }
@@ -105,7 +114,10 @@ public class LocalMessage extends MimeMessage {
         }
 
         if (this.mFolder == null) {
-            LocalFolder f = new LocalFolder(this.localStore, cursor.getInt(LocalStore.MSG_INDEX_FOLDER_ID), generalSettingsManager);
+            final LocalFolder f = new LocalFolder(this.localStore,
+                cursor.getInt(LocalStore.MSG_INDEX_FOLDER_ID),
+                generalSettingsManager,
+                localMessageUidPrefixProvider);
             f.open();
             this.mFolder = f;
         }
@@ -133,7 +145,7 @@ public class LocalMessage extends MimeMessage {
         if (header != null) {
             MessageHeaderParser.parse(new ByteArrayInputStream(header), this::addRawHeader);
         } else {
-            Log.d("No headers available for this message!");
+            Log.d(TAG, "No headers available for this message!");
         }
 
         headerNeedsUpdating = false;
@@ -368,15 +380,16 @@ public class LocalMessage extends MimeMessage {
         return rootId;
     }
 
-    public LegacyAccountDto getAccount() {
-        return localStore.getAccount();
+    @Override
+    public AccountId getAccountId() {
+        return localStore.getAccountId();
     }
 
     public MessageReference makeMessageReference() {
         if (messageReference == null) {
-            String accountUuid = getFolder().getAccountUuid();
+            AccountId accountId = getFolder().getAccountId();
             long folderId = getFolder().getDatabaseId();
-            messageReference = new MessageReference(accountUuid, folderId, mUid);
+            messageReference = new MessageReference(accountId, folderId, mUid);
         }
         return messageReference;
     }
@@ -434,7 +447,7 @@ public class LocalMessage extends MimeMessage {
         LocalMessage other = (LocalMessage) o;
         return Objects.equals(mUid, other.mUid) &&
                 Objects.equals(mFolder, other.mFolder) &&
-                Objects.equals(getAccountUuid(), other.getAccountUuid());
+                Objects.equals(getAccountId(), other.getAccountId());
     }
 
     @Override
@@ -442,14 +455,11 @@ public class LocalMessage extends MimeMessage {
         final int MULTIPLIER = 31;
 
         int result = 1;
-        String accountUuid = getAccountUuid();
-        result = MULTIPLIER * result + (accountUuid != null ? accountUuid.hashCode() : 0);
+        final AccountId accountId = getAccountId();
+        result = MULTIPLIER * result + (accountId != null ? accountId.hashCode() : 0);
         result = MULTIPLIER * result + (mFolder != null ? mFolder.hashCode() : 0);
         result = MULTIPLIER * result + mUid.hashCode();
         return result;
     }
 
-    private String getAccountUuid() {
-        return getAccount().getUuid();
-    }
 }

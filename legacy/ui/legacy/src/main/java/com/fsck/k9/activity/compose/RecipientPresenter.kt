@@ -37,14 +37,16 @@ import com.fsck.k9.message.SmimeMessageBuilder
 import com.fsck.k9.ui.R
 import com.fsck.k9.view.RecipientSelectView.Recipient
 import net.thunderbird.core.android.account.AccountDefaultsProvider.Companion.NO_OPENPGP_KEY
-import net.thunderbird.core.android.account.LegacyAccountDto
+import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.contact.ContactIntentHelper
 import net.thunderbird.core.common.mail.Flag
-import net.thunderbird.core.logging.legacy.Log
+import net.thunderbird.legacy.logging.Log
 import org.openintents.openpgp.OpenPgpApiManager
 import org.openintents.openpgp.OpenPgpApiManager.OpenPgpApiManagerCallback
 import org.openintents.openpgp.OpenPgpApiManager.OpenPgpProviderError
 import org.openintents.openpgp.OpenPgpApiManager.OpenPgpProviderState
+
+private const val TAG = "RecipientPresenter"
 
 private const val STATE_KEY_CC_SHOWN = "state:ccShown"
 private const val STATE_KEY_BCC_SHOWN = "state:bccShown"
@@ -66,7 +68,7 @@ class RecipientPresenter(
     loaderManager: LoaderManager,
     private val openPgpApiManager: OpenPgpApiManager,
     private val recipientMvpView: RecipientMvpView,
-    account: LegacyAccountDto,
+    account: LegacyAccount,
     private val composePgpInlineDecider: ComposePgpInlineDecider,
     private val composePgpEnableByDefaultDecider: ComposePgpEnableByDefaultDecider,
     private val autocryptStatusInteractor: AutocryptStatusInteractor,
@@ -74,7 +76,7 @@ class RecipientPresenter(
     private val draftStateHeaderParser: AutocryptDraftStateHeaderParser,
 ) {
     private var isToAddressAdded: Boolean = false
-    private lateinit var account: LegacyAccountDto
+    private lateinit var account: LegacyAccount
     private var alwaysBccAddresses: Array<Address>? = null
     private var hasContactPicker: Boolean? = null
     private var isReplyToEncryptedMessage = false
@@ -103,6 +105,8 @@ class RecipientPresenter(
 
     private val allRecipients: List<Recipient>
         get() = with(recipientMvpView) { toRecipients + ccRecipients + bccRecipients }
+
+    val isRecipientExpanderExpanded: Boolean get() = recipientMvpView.isCcVisible && recipientMvpView.isBccVisible
 
     private val openPgpCallback = object : OpenPgpApiManagerCallback {
         override fun onOpenPgpProviderStatusChanged() {
@@ -341,7 +345,16 @@ class RecipientPresenter(
         menu.findItem(R.id.add_from_contacts).isVisible = hasContactPermission() && hasContactPicker()
     }
 
-    fun onSwitchAccount(account: LegacyAccountDto) {
+    /**
+     * Replaces the account snapshot after a setting of the same account was changed, for example when S/MIME was
+     * switched off from the compose screen. Unlike [onSwitchAccount] this changes nothing else.
+     */
+    fun onAccountUpdated(account: LegacyAccount) {
+        require(account.id == this.account.id) { "onAccountUpdated is for the same account" }
+        this.account = account
+    }
+
+    fun onSwitchAccount(account: LegacyAccount) {
         this.account = account
 
         if (isAlwaysShowCcBcc()) {
@@ -400,7 +413,7 @@ class RecipientPresenter(
     }
 
     private fun updateRecipientExpanderVisibility() {
-        val notBothAreVisible = !(recipientMvpView.isCcVisible && recipientMvpView.isBccVisible)
+        val notBothAreVisible = !isRecipientExpanderExpanded
         recipientMvpView.setRecipientExpanderVisibility(notBothAreVisible)
     }
 
@@ -428,7 +441,7 @@ class RecipientPresenter(
         if (openPgpProviderState != OpenPgpProviderState.OK) {
             currentCachedCryptoStatus = composeCryptoStatus
             redrawCachedCryptoStatusIcon()
-            if (account.isSmimeProviderConfigured) asyncUpdateSmimeCertStatus()
+            if (account.isSmimeProviderConfigured()) asyncUpdateSmimeCertStatus()
             return
         }
 
@@ -447,7 +460,7 @@ class RecipientPresenter(
                 }
 
                 redrawCachedCryptoStatusIcon()
-                if (account.isSmimeProviderConfigured) asyncUpdateSmimeCertStatus()
+                if (account.isSmimeProviderConfigured()) asyncUpdateSmimeCertStatus()
             }
         }.execute()
     }
@@ -457,7 +470,7 @@ class RecipientPresenter(
 
         recipientMvpView.setRecipientTokensShowCryptoEnabled(cryptoStatus.isEncryptionEnabled)
         // When S/MIME is active the cert check manages the crypto_status view independently.
-        if (!account.isSmimeProviderConfigured) {
+        if (!account.isSmimeProviderConfigured()) {
             recipientMvpView.showCryptoStatus(cryptoStatus.displayType)
         }
         recipientMvpView.showCryptoSpecialMode(cryptoStatus.specialModeDisplayType)
@@ -631,9 +644,11 @@ class RecipientPresenter(
                 val recipientType = requestCode.toRecipientType()
                 addRecipientFromContactUri(recipientType, data.data)
             }
+
             OPENPGP_USER_INTERACTION -> {
                 openPgpApiManager.onUserInteractionResult()
             }
+
             REQUEST_CODE_AUTOCRYPT -> {
                 asyncUpdateCryptoStatus()
             }
@@ -647,22 +662,25 @@ class RecipientPresenter(
     }
 
     fun onClickCryptoStatus() {
-        if (account.isSmimeProviderConfigured) {
+        if (account.isSmimeProviderConfigured()) {
             recipientMvpView.showSmimeStatusInfo(smimeAllCertsPresent)
             return
         }
         when (openPgpApiManager.openPgpProviderState) {
             OpenPgpProviderState.UNCONFIGURED -> {
-                Log.e("click on crypto status while unconfigured - this should not really happen?!")
+                Log.e(TAG, "click on crypto status while unconfigured - this should not really happen?!")
             }
+
             OpenPgpProviderState.OK -> {
                 toggleEncryptionState(false)
             }
+
             OpenPgpProviderState.UI_REQUIRED -> {
                 // TODO show openpgp settings
                 val pendingIntent = openPgpApiManager.userInteractionPendingIntent
                 recipientMvpView.launchUserInteractionPendingIntent(pendingIntent, OPENPGP_USER_INTERACTION)
             }
+
             OpenPgpProviderState.UNINITIALIZED, OpenPgpProviderState.ERROR -> {
                 openPgpApiManager.refreshConnection()
             }
@@ -672,7 +690,7 @@ class RecipientPresenter(
     private fun toggleEncryptionState(showGotIt: Boolean) {
         val currentCryptoStatus = currentCachedCryptoStatus
         if (currentCryptoStatus == null) {
-            Log.e("click on crypto status while crypto status not available - should not really happen?!")
+            Log.e(TAG, "click on crypto status while crypto status not available - should not really happen?!")
             return
         }
 
@@ -838,9 +856,11 @@ class RecipientPresenter(
             currentCryptoMode == CryptoMode.SIGN_ONLY -> {
                 recipientMvpView.showOpenPgpSignOnlyDialog(false)
             }
+
             isForceTextMessageFormat -> {
                 recipientMvpView.showOpenPgpInlineDialog(false)
             }
+
             else -> {
                 error("This icon should not be clickable while no special mode is active!")
             }

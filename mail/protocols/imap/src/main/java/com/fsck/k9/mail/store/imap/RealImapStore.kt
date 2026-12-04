@@ -14,9 +14,11 @@ import com.fsck.k9.mail.store.imap.ImapStoreSettings.pathPrefix
 import java.io.IOException
 import java.util.Deque
 import java.util.LinkedList
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.common.mail.Flag
-import net.thunderbird.core.logging.legacy.Log
+
+private const val TAG = "RealImapStore"
 
 private const val LAST_ASCII_CODE = 127
 
@@ -25,6 +27,7 @@ internal open class RealImapStore(
     override val config: ImapStoreConfig,
     private val trustedSocketFactory: TrustedSocketFactory,
     private val oauthTokenProvider: OAuth2TokenProvider?,
+    private val logger: Logger,
 ) : ImapStore, ImapConnectionManager, InternalImapStore {
     private val folderNameCodec: FolderNameCodec = FolderNameCodec()
 
@@ -60,6 +63,7 @@ internal open class RealImapStore(
             connectionManager = this,
             serverId = name,
             folderNameCodec = folderNameCodec,
+            logger = logger,
         )
     }
 
@@ -203,7 +207,9 @@ internal open class RealImapStore(
                 serverId
             }
         } catch (e: CharacterCodingException) {
-            Log.w(e, "Folder name not correctly encoded with the UTF-7 variant as defined by RFC 3501: %s", serverId)
+            logger.warn(tag = TAG, throwable = e) {
+                "Folder name not correctly encoded with the UTF-7 variant as defined by RFC 3501: $serverId"
+            }
             serverId
         }
 
@@ -236,7 +242,7 @@ internal open class RealImapStore(
             connection.open()
             connection.close()
         } catch (e: Exception) {
-            Log.e(e, "Error while checking server settings")
+            logger.error(tag = TAG, throwable = e) { "Error while checking server settings" }
             throw e
         }
     }
@@ -276,7 +282,7 @@ internal open class RealImapStore(
     }
 
     override fun closeAllConnections() {
-        Log.v("ImapStore.closeAllConnections()")
+        logger.verbose(tag = TAG) { "ImapStore.closeAllConnections()" }
 
         val connectionsToClose = synchronized(connections) {
             val connectionsToClose = connections.toList()
@@ -299,6 +305,7 @@ internal open class RealImapStore(
             oauthTokenProvider,
             folderNameCodec,
             connectionGeneration,
+            logger,
         )
     }
 

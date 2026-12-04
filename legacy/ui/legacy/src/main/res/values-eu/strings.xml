@@ -91,7 +91,7 @@
     <!--Shown in place of the subject when a message has no subject. Showing this in parentheses is customary.-->
     <string name="general_no_subject">(Gairik ez)</string>
     <string name="general_no_sender">Bidaltzailerik ez</string>
-    <string name="status_loading_more">Mezuak kargatzen\u2026</string>
+    <string name="status_loading_more">Mezuak kargatzen…</string>
     <string name="status_network_error">Konexio errorea</string>
     <string name="status_invalid_id_error">Ez da mezua aurkitu</string>
     <string name="status_loading_error">Akatsa mezua kargatzean</string>
@@ -173,7 +173,7 @@
     <!--Displayed in the message view screen in front of the number of additional recipients (the ones that are not displayed).-->
     <string name="message_view_additional_recipient_prefix">+</string>
     <!--Displayed in the message view screen if the message was addressed to the user. Make sure this works with 'message_view_recipient_prefix'. In English it's "to me".-->
-    <string name="message_view_me_text">niri</string>
+    <string name="message_view_to_me_text">niri</string>
     <!--Text of the button that is displayed below the message header when the message body references one or more remote images-->
     <string name="message_view_show_remote_images_action">Erakutsi urruneko irudiak</string>
     <string name="message_view_no_viewer">Ezin da <xliff:g id="mimetype">%s</xliff:g>-(r)entzako ikustailerik aurkitu.</string>
@@ -207,7 +207,7 @@
     <string name="global_settings_confirm_menu_mark_all_read">Markatu mezu guztiak irakurritako gisa</string>
     <string name="global_settings_confirm_action_delete_notif">Ezabatu (jakinarazpenetatik)</string>
     <!--Title of the screen to configure swipe actions-->
-    <string name="general_settings_swipe_actions_title">Hatza pasatzearen ekintzak </string>
+    <string name="general_settings_swipe_actions_title">Hatza pasatzearen ekintzak</string>
     <!--Name of the setting to configure the right swipe action-->
     <string name="general_settings_right_swipe_title">Pasatu hatza eskubirantz</string>
     <!--Name of the setting to configure the left swipe action-->
@@ -318,7 +318,7 @@
     <string name="account_settings_notification_channels_label">Jakinarazpen kategoriak</string>
     <string name="account_settings_open_notification_settings_messages_summary">Konfiguratu mezu berrien jakinarazpenak</string>
     <string name="account_settings_open_notification_settings_miscellaneous_summary">Konfiguratu akatsen eta egoeraren jakinarazpenak</string>
-    <string name="account_settings_show_pictures_label">Erakutsi beti Irudiak</string>
+    <string name="account_settings_show_pictures_label">Erakutsi beti irudiak</string>
     <string name="account_settings_show_pictures_never">Ez</string>
     <string name="account_settings_show_pictures_only_from_contacts">Kontaktuetatik</string>
     <string name="account_settings_show_pictures_always">Edonorengandik</string>
@@ -520,8 +520,6 @@
     <string name="show_unified_inbox_title">Erakutsi Sarrera Ontzi Bateratua</string>
     <string name="show_starred_count_title">Erakutsi kontu izardunak</string>
     <string name="integrated_inbox_title">Sarrerako ontzi bateratua</string>
-    <string name="integrated_inbox_detail">Karpeta bateratuetako mezu guztiak</string>
-    <string name="folder_settings_include_in_integrated_inbox_label">Bateratu</string>
     <string name="account_settings_no_folder_selected">Bat ere ez</string>
     <string name="account_settings_automatic_special_folder">Automatikoa (%s)</string>
     <string name="font_size_settings_title">Letra-tamaina</string>
@@ -779,11 +777,7 @@
     <string name="ac_transfer_finish">Bukatzeko, ireki mezua zure beste gailuan eta sartu ezarpen kodea.</string>
     <string name="ac_transfer_show_code">Erakutsi ezarpen kodea</string>
     <string name="ac_transfer_msg_subject">Autocrypt ezarpen mezua</string>
-    <string name="ac_transfer_msg_body">Mezu honek zure Autocrypt ezarpenak eta gako sekretuak jatorrizko gailutik partekatzeko informazio guztia du.
-
-Zure gailu berrian Autocrypt ezartzeko, jarraitu gailu berrian agertuko zaizkizun argibideak.
-
-Mezu hau gorde dezakezu eta zure gako sekretuaren babes-kopia gisa erabili. Hau egin nahi baduzu, pasahitza idatzi beharko zenuke eta toki seguruan gorde.</string>
+    <string name="ac_transfer_msg_body">Mezu honek zure Autocrypt ezarpenak eta gako sekretuak jatorrizko gailutik partekatzeko informazio guztia du. Zure gailu berrian Autocrypt ezartzeko, jarraitu gailu berrian agertuko zaizkizun argibideak. Mezu hau gorde dezakezu eta zure gako sekretuaren babes-kopia gisa erabili. Hau egin nahi baduzu, pasahitza idatzi beharko zenuke eta toki seguruan gorde.</string>
     <string name="ac_transfer_error_send">Errore bat gertatu da mezua bidaltzean. Egiaztatu zure sare konexioa eta mezuak bidaltzeko zerbitzariaren konfigurazioa.</string>
     <string name="switch_on">Bai</string>
     <string name="switch_off">Itzali</string>

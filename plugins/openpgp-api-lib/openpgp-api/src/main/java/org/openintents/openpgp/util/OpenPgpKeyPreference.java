@@ -30,7 +30,6 @@ import android.util.AttributeSet;
 import androidx.core.content.IntentCompat;
 import androidx.fragment.app.Fragment;
 import androidx.preference.Preference;
-import net.thunderbird.core.logging.legacy.Log;
 import org.openintents.openpgp.OpenPgpApiManager;
 import org.openintents.openpgp.OpenPgpApiManager.OpenPgpApiManagerCallback;
 import org.openintents.openpgp.OpenPgpApiManager.OpenPgpProviderError;
@@ -57,6 +56,8 @@ public class OpenPgpKeyPreference extends Preference implements OpenPgpApiManage
 
     private static final int REQUEST_CODE_API_MANAGER = 9998;
     private static final int REQUEST_CODE_KEY_PREFERENCE = 9999;
+
+    private static final String TAG = "OpenPgpKeyPreference";
 
     private static final int NO_KEY = 0;
 
@@ -171,7 +172,7 @@ public class OpenPgpKeyPreference extends Preference implements OpenPgpApiManage
                         OpenPgpApi.RESULT_ERROR,
                         OpenPgpError.class
                     );
-                    Log.e("RESULT_CODE_ERROR: %s", error.getMessage());
+                    openPgpApiManager.getLogger().error(TAG, null, () -> "RESULT_CODE_ERROR: " + error.getMessage());
 
                     break;
                 }
@@ -191,7 +192,7 @@ public class OpenPgpKeyPreference extends Preference implements OpenPgpApiManage
 
     private void apiStartPendingIntent() {
         if (pendingIntentSelectKey == null) {
-            Log.e("Tried to launch pending intent but didn't have any?");
+            openPgpApiManager.getLogger().error(TAG, null, () -> "Tried to launch pending intent but didn't have any?");
             return;
         }
 
@@ -199,7 +200,7 @@ public class OpenPgpKeyPreference extends Preference implements OpenPgpApiManage
             OpenPgpIntentStarter.startIntentSenderForResult(intentSenderFragment,
                 pendingIntentSelectKey.getIntentSender(), REQUEST_CODE_KEY_PREFERENCE);
         } catch (IntentSender.SendIntentException e) {
-            Log.e(e,"Error launching pending intent");
+            openPgpApiManager.getLogger().error(TAG, e, () -> "Error launching pending intent");
         } finally {
             pendingIntentSelectKey = null;
         }

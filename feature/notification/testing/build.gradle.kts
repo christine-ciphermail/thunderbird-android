@@ -8,7 +8,7 @@ kotlin {
     }
     sourceSets {
         commonMain.dependencies {
-            implementation(projects.core.outcome)
+            api(projects.feature.account.api)
             api(projects.feature.notification.api)
         }
     }

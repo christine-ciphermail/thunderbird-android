@@ -9,9 +9,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
-import net.thunderbird.core.logging.legacy.Log;
 import net.thunderbird.core.common.exception.MessagingException;
 import com.fsck.k9.mail.filter.Base64OutputStream;
+import net.thunderbird.components.core.logging.Logger;
 import org.apache.commons.io.IOUtils;
 import org.apache.james.mime4j.codec.QuotedPrintableOutputStream;
 import org.apache.james.mime4j.util.MimeUtil;
@@ -24,7 +24,11 @@ import org.apache.james.mime4j.util.MimeUtil;
  * getInputStream is closed the file is deleted and the Body should be considered disposed of.
  */
 public class BinaryTempFileBody implements RawDataBody, SizeAware {
+    private static final String TAG = "BinaryTempFileBody";
+
     private static File mTempDirectory;
+
+    private final Logger logger;
 
     private File mFile;
 
@@ -84,12 +88,13 @@ public class BinaryTempFileBody implements RawDataBody, SizeAware {
         }
     }
 
-    public BinaryTempFileBody(String encoding) {
+    public BinaryTempFileBody(String encoding, Logger logger) {
         if (mTempDirectory == null) {
             throw new RuntimeException("setTempDirectory has not been called on BinaryTempFileBody!");
         }
 
         mEncoding = encoding;
+        this.logger = logger;
     }
 
     public OutputStream getOutputStream() throws IOException {
@@ -134,10 +139,10 @@ public class BinaryTempFileBody implements RawDataBody, SizeAware {
             try {
                 super.close();
             } finally {
-                Log.d("Deleting temporary binary file: %s", mFile.getName());
+                logger.debug(TAG, null, () -> "Deleting temporary binary file: " + mFile.getName());
                 boolean fileSuccessfullyDeleted = mFile.delete();
                 if (!fileSuccessfullyDeleted) {
-                    Log.i("Failed to delete temporary binary file: %s", mFile.getName());
+                    logger.info(TAG, null, () -> "Failed to delete temporary binary file: " + mFile.getName());
                 }
             }
         }

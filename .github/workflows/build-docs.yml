@@ -7,6 +7,7 @@ on:
       - main
     paths:
       - 'docs/**'
+      - 'config/featureflag/**'
 
   workflow_dispatch:
 
@@ -24,7 +25,7 @@ jobs:
     environment: botmobile
     steps:
       - name: App token generate
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1  # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
         if: ${{ vars.BOT_CLIENT_ID }}
         id: app-token
         with:
@@ -32,12 +33,12 @@ jobs:
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
 
       - name: Checkout
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10  # v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           token: ${{ steps.app-token.outputs.token || github.token }}
 
       - name: Cargo cache
-        uses: actions-rust-lang/setup-rust-toolchain@46268bd060767258de96ed93c1251119784f2ab6  # v1.16.1
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30  # v2.0.1
 
       - name: Install mdbook and extensions
         run: ./docs/install.sh
@@ -51,6 +52,10 @@ jobs:
           echo "BUILD_DIR=${BUILD_DIR}" >> $GITHUB_ENV
           echo "Building docs into ${BUILD_DIR}"
           mdbook build docs --dest-dir="${BUILD_DIR}"
+
+          # Copy the remote feature-flag catalog to the assets folder
+          cp "config/featureflag/thunderbird_mobile_featureflag.catalog.json" "${BUILD_DIR}/assets/thunderbird_mobile_featureflag.catalog.json"
+
           echo "Build output preview:"
           ls -la "${BUILD_DIR}" || true
 

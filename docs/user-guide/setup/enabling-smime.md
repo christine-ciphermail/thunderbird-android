@@ -123,12 +123,12 @@ will happen when you tap **Send**. CipherMail tells Thunderbird which
 recipients have usable certificates; Thunderbird translates that into one
 of four states:
 
-| State                  | Meaning                                                                                                | When you see it                                                                  |
-|------------------------|--------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
-| **Hidden**             | S/MIME is not configured on this account.                                                              | The account's S/MIME provider preference is empty. Enable it (Step 4) to show.   |
-| **Gray (disabled)**    | S/MIME is enabled but there are no recipients to check yet.                                            | After enabling S/MIME, before you add anyone to To / Cc / Bcc.                   |
-| **Green (trusted)**    | Every recipient has a valid certificate. The message will be signed **and** encrypted on send.         | Once every address in To / Cc / Bcc resolves to a usable certificate.            |
-| **Red (error)**        | At least one recipient is missing a valid certificate, **or** Thunderbird could not reach CipherMail.  | Most common cause: you don't have that recipient's cert yet. Tap for details.    |
+|        State        |                                                Meaning                                                |                                When you see it                                 |
+|---------------------|-------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
+| **Hidden**          | S/MIME is not configured on this account.                                                             | The account's S/MIME provider preference is empty. Enable it (Step 4) to show. |
+| **Gray (disabled)** | S/MIME is enabled but there are no recipients to check yet.                                           | After enabling S/MIME, before you add anyone to To / Cc / Bcc.                 |
+| **Green (trusted)** | Every recipient has a valid certificate. The message will be signed **and** encrypted on send.        | Once every address in To / Cc / Bcc resolves to a usable certificate.          |
+| **Red (error)**     | At least one recipient is missing a valid certificate, **or** Thunderbird could not reach CipherMail. | Most common cause: you don't have that recipient's cert yet. Tap for details.  |
 
 **Tapping the icon** shows a short message:
 
@@ -161,19 +161,19 @@ first.
 The strings the user sees here all live in
 `legacy/ui/legacy/src/main/res/values/strings.xml`:
 
-| Key                                       | English source                                                                                  |
-|-------------------------------------------|-------------------------------------------------------------------------------------------------|
-| `smime_status_active`                     | S/MIME: signing and encrypting                                                                  |
-| `smime_status_missing_certs`              | S/MIME: missing certificates for some recipients                                                |
-| `account_settings_smime`                  | S/MIME                                                                                          |
-| `account_settings_smime_app`              | Enable S/MIME support                                                                           |
-| `account_settings_smime_app_select_title` | Select S/MIME app                                                                               |
-| `account_settings_smime_summary_off`      | No S/MIME app configured                                                                        |
-| `account_settings_smime_summary_on`       | Connected to %s                                                                                 |
-| `account_settings_smime_summary_config`   | Configuring…                                                                                    |
-| `account_settings_smime_missing`          | Missing S/MIME app - was it uninstalled?                                                        |
-| `account_settings_smime_no_provider_title`| No S/MIME app found                                                                             |
-| `account_settings_smime_no_provider_msg`  | No S/MIME provider app is installed. Please install CipherMail to enable S/MIME support.        |
+|                    Key                     |                                      English source                                      |
+|--------------------------------------------|------------------------------------------------------------------------------------------|
+| `smime_status_active`                      | S/MIME: signing and encrypting                                                           |
+| `smime_status_missing_certs`               | S/MIME: missing certificates for some recipients                                         |
+| `account_settings_smime`                   | S/MIME                                                                                   |
+| `account_settings_smime_app`               | Enable S/MIME support                                                                    |
+| `account_settings_smime_app_select_title`  | Select S/MIME app                                                                        |
+| `account_settings_smime_summary_off`       | No S/MIME app configured                                                                 |
+| `account_settings_smime_summary_on`        | Connected to %s                                                                          |
+| `account_settings_smime_summary_config`    | Configuring…                                                                             |
+| `account_settings_smime_missing`           | Missing S/MIME app - was it uninstalled?                                                 |
+| `account_settings_smime_no_provider_title` | No S/MIME app found                                                                      |
+| `account_settings_smime_no_provider_msg`   | No S/MIME provider app is installed. Please install CipherMail to enable S/MIME support. |
 
 When translating, keep the "S/MIME" trademark intact — it's an industry
 term, not a brand we're free to localise. The provider product name
@@ -211,5 +211,6 @@ provider to a different one in **Settings → account → S/MIME**.
 
 ## See also
 
-- [ADR 0009 — Companion App + AIDL Service for S/MIME](../../architecture/adr/0009-smime-companion-app-architecture.md) — why Thunderbird uses a separate app for S/MIME at all.
+- [ADR 0011 — Companion App + AIDL Service for S/MIME](../../engineering/adr/0011-smime-companion-app-architecture.md) — why Thunderbird uses a separate app for S/MIME at all.
 - [`plugins/smime-api/README.md`](../../../plugins/smime-api/README.md) — for developers integrating against the same API.
+

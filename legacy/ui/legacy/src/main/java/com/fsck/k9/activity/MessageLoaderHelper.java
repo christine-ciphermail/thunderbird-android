@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Parcelable;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.UiThread;
@@ -15,13 +16,14 @@ import androidx.fragment.app.FragmentManager;
 import androidx.loader.app.LoaderManager;
 import androidx.loader.app.LoaderManager.LoaderCallbacks;
 import androidx.loader.content.Loader;
-import com.fsck.k9.Preferences;
 import com.fsck.k9.autocrypt.AutocryptOperations;
 import app.k9mail.legacy.message.controller.MessageReference;
 import com.fsck.k9.controller.MessagingController;
 import app.k9mail.legacy.message.controller.MessagingListener;
 import app.k9mail.legacy.message.controller.SimpleMessagingListener;
 import com.fsck.k9.helper.RetainFragment;
+import net.thunderbird.core.android.account.LegacyAccount;
+import net.thunderbird.core.android.account.LegacyAccountManager;
 import net.thunderbird.core.common.mail.Flag;
 import net.thunderbird.core.common.exception.MessagingException;
 import com.fsck.k9.mailstore.LocalMessage;
@@ -34,46 +36,41 @@ import com.fsck.k9.ui.crypto.OpenPgpApiFactory;
 import com.fsck.k9.ui.crypto.SmimeCryptoHelper;
 import com.fsck.k9.ui.message.LocalMessageExtractorLoader;
 import com.fsck.k9.ui.message.LocalMessageLoader;
-import net.thunderbird.core.android.account.LegacyAccountDto;
+import net.thunderbird.feature.account.AccountId;
 import org.openintents.openpgp.OpenPgpDecryptionResult;
-import net.thunderbird.core.logging.legacy.Log;
+import net.thunderbird.components.core.logging.Logger;
+import net.thunderbird.legacy.logging.Log;
 
 
-/** This class is responsible for loading a message start to finish, and
- * retaining or reloading the loading state on configuration changes.
- *
- * In particular, it takes care of the following:
- *  - load raw message data from the database, using LocalMessageLoader
- *  - download partial message content if it is missing using MessagingController
- *  - apply crypto operations if applicable, using MessageCryptoHelper
- *  - extract MessageViewInfo from the message and crypto data using DecodeMessageLoader
- *  - download complete message content for partially downloaded messages if requested
- *
- * No state is retained in this object itself. Instead, state is stored in the
- * message loaders and the MessageCryptoHelper which is stored in a
- * RetainFragment. The public interface is intended for use by an Activity or
- * Fragment, which should construct a new instance of this class in onCreate,
- * then call asyncStartOrResumeLoadingMessage to start or resume loading the
- * message, receiving callbacks when it is loaded.
- *
- * When the Activity or Fragment is ultimately destroyed, it should call
- * onDestroy, which stops loading and deletes all state kept in loaders and
- * fragments by this object. If it is only destroyed for a configuration
- * change, it should call onDestroyChangingConfigurations, which cancels any
- * further callbacks from this object but retains the loading state to resume
- * from at the next call to asyncStartOrResumeLoadingMessage.
- *
- * If the message is already loaded, a call to asyncStartOrResumeLoadingMessage
- * will typically load by starting the decode message loader, retrieving the
- * already cached LocalMessage. This message will be passed to the retained
- * CryptoMessageHelper instance, returning the already cached
- * MessageCryptoAnnotations. These two objects will be checked against the
- * retained DecodeMessageLoader, returning the final result. At each
- * intermediate step, the input of the respective loaders will be checked for
- * consistency, reloading if there is a mismatch.
+/**
+ * This class is responsible for loading a message start to finish, and retaining or reloading the loading state on
+ * configuration changes.
+ * <p>
+ * In particular, it takes care of the following: - load raw message data from the database, using LocalMessageLoader -
+ * download partial message content if it is missing using MessagingController - apply crypto operations if applicable,
+ * using MessageCryptoHelper - extract MessageViewInfo from the message and crypto data using DecodeMessageLoader -
+ * download complete message content for partially downloaded messages if requested
+ * <p>
+ * No state is retained in this object itself. Instead, state is stored in the message loaders and the
+ * MessageCryptoHelper which is stored in a RetainFragment. The public interface is intended for use by an Activity or
+ * Fragment, which should construct a new instance of this class in onCreate, then call asyncStartOrResumeLoadingMessage
+ * to start or resume loading the message, receiving callbacks when it is loaded.
+ * <p>
+ * When the Activity or Fragment is ultimately destroyed, it should call onDestroy, which stops loading and deletes all
+ * state kept in loaders and fragments by this object. If it is only destroyed for a configuration change, it should
+ * call onDestroyChangingConfigurations, which cancels any further callbacks from this object but retains the loading
+ * state to resume from at the next call to asyncStartOrResumeLoadingMessage.
+ * <p>
+ * If the message is already loaded, a call to asyncStartOrResumeLoadingMessage will typically load by starting the
+ * decode message loader, retrieving the already cached LocalMessage. This message will be passed to the retained
+ * CryptoMessageHelper instance, returning the already cached MessageCryptoAnnotations. These two objects will be
+ * checked against the retained DecodeMessageLoader, returning the final result. At each intermediate step, the input of
+ * the respective loaders will be checked for consistency, reloading if there is a mismatch.
  *
  */
 public class MessageLoaderHelper {
+    private static final String TAG = "MessageLoaderHelper";
+
     private static final int LOCAL_MESSAGE_LOADER_ID = 1;
     private static final int DECODE_MESSAGE_LOADER_ID = 2;
 
@@ -90,7 +87,7 @@ public class MessageLoaderHelper {
     // transient state
     private boolean onlyLoadMetadata;
     private MessageReference messageReference;
-    private LegacyAccountDto account;
+    private LegacyAccount account;
 
     private LocalMessage localMessage;
     private MessageCryptoAnnotations messageCryptoAnnotations;
@@ -99,14 +96,26 @@ public class MessageLoaderHelper {
     private MessageCryptoHelper messageCryptoHelper;
     private SmimeCryptoHelper smimeCryptoHelper;
 
+    private LegacyAccountManager accountManager;
+    private final Logger logger;
 
-    public MessageLoaderHelper(Context context, LoaderManager loaderManager, FragmentManager fragmentManager,
-            @NonNull MessageLoaderCallbacks callback, MessageViewInfoExtractor messageViewInfoExtractor) {
+
+    public MessageLoaderHelper(
+        Context context,
+        LoaderManager loaderManager,
+        FragmentManager fragmentManager,
+        @NonNull MessageLoaderCallbacks callback,
+        MessageViewInfoExtractor messageViewInfoExtractor,
+        LegacyAccountManager accountManager,
+        Logger logger
+    ) {
         this.context = context;
         this.loaderManager = loaderManager;
         this.fragmentManager = fragmentManager;
         this.callback = callback;
         this.messageViewInfoExtractor = messageViewInfoExtractor;
+        this.accountManager = accountManager;
+        this.logger = logger;
     }
 
 
@@ -116,13 +125,13 @@ public class MessageLoaderHelper {
     public void asyncStartOrResumeLoadingMessage(MessageReference messageReference, Parcelable cachedDecryptionResult) {
         onlyLoadMetadata = false;
         this.messageReference = messageReference;
-        this.account = Preferences.getPreferences().getAccount(messageReference.getAccountUuid());
+        this.account = accountManager.findById(messageReference.getAccountId());
 
         if (cachedDecryptionResult != null) {
             if (cachedDecryptionResult instanceof OpenPgpDecryptionResult) {
                 this.cachedDecryptionResult = (OpenPgpDecryptionResult) cachedDecryptionResult;
             } else {
-                Log.e("Got decryption result of unknown type - ignoring");
+                Log.e(TAG, "Got decryption result of unknown type - ignoring");
             }
         }
 
@@ -133,7 +142,7 @@ public class MessageLoaderHelper {
     public void asyncStartOrResumeLoadingMessageMetadata(MessageReference messageReference) {
         onlyLoadMetadata = true;
         this.messageReference = messageReference;
-        this.account = Preferences.getPreferences().getAccount(messageReference.getAccountUuid());
+        this.account = accountManager.findById(messageReference.getAccountId());
 
         startOrResumeLocalMessageLoader();
     }
@@ -169,7 +178,9 @@ public class MessageLoaderHelper {
         startOrResumeDecodeMessage();
     }
 
-    /** Cancels all loading processes, prevents future callbacks, and destroys all loading state. */
+    /**
+     * Cancels all loading processes, prevents future callbacks, and destroys all loading state.
+     */
     @UiThread
     public void onDestroy() {
         if (messageCryptoHelper != null) {
@@ -185,8 +196,10 @@ public class MessageLoaderHelper {
         loaderManager = null;
     }
 
-    /** Prevents future callbacks, but retains loading state to pick up from in a call to
-     * asyncStartOrResumeLoadingMessage in a new instance of this class. */
+    /**
+     * Prevents future callbacks, but retains loading state to pick up from in a call to
+     * asyncStartOrResumeLoadingMessage in a new instance of this class.
+     */
     @UiThread
     public void onDestroyChangingConfigurations() {
         cancelAndClearDecodeLoader();
@@ -223,16 +236,16 @@ public class MessageLoaderHelper {
 
     private void startOrResumeLocalMessageLoader() {
         LocalMessageLoader loader =
-                (LocalMessageLoader) loaderManager.<LocalMessage>getLoader(LOCAL_MESSAGE_LOADER_ID);
+            (LocalMessageLoader) loaderManager.<LocalMessage>getLoader(LOCAL_MESSAGE_LOADER_ID);
         boolean isLoaderStale = (loader == null) || !loader.isCreatedFor(messageReference);
 
         if (isLoaderStale) {
-            Log.d("Creating new local message loader");
+            Log.d(TAG, "Creating new local message loader");
             cancelAndClearCryptoOperation();
             cancelAndClearDecodeLoader();
             loaderManager.restartLoader(LOCAL_MESSAGE_LOADER_ID, null, localMessageLoaderCallback);
         } else {
-            Log.d("Reusing local message loader");
+            Log.d(TAG, "Reusing local message loader");
             loaderManager.initLoader(LOCAL_MESSAGE_LOADER_ID, null, localMessageLoaderCallback);
         }
     }
@@ -254,7 +267,8 @@ public class MessageLoaderHelper {
         }
 
         if (onlyLoadMetadata) {
-            MessageViewInfo messageViewInfo = MessageViewInfo.createForMetadataOnly(localMessage, !downloadedCompletely);
+            MessageViewInfo messageViewInfo =
+                MessageViewInfo.createForMetadataOnly(localMessage, !downloadedCompletely);
             onDecodeMessageFinished(messageViewInfo);
             return;
         }
@@ -292,8 +306,8 @@ public class MessageLoaderHelper {
                 throw new IllegalStateException("loader id must be message loader id");
             }
 
-            MessagingController messagingController = MessagingController.getInstance(context);
-            return new LocalMessageLoader(context, messagingController, account, messageReference, onlyLoadMetadata);
+            MessagingController messagingController = MessagingController.getInstance();
+            return new LocalMessageLoader(context, messagingController, account.getId(), messageReference, onlyLoadMetadata);
         }
 
         @Override
@@ -333,11 +347,11 @@ public class MessageLoaderHelper {
         }
         if (messageCryptoHelper == null || !messageCryptoHelper.isConfiguredForOpenPgpProvider(openPgpProvider)) {
             messageCryptoHelper = new MessageCryptoHelper(
-                    context, new OpenPgpApiFactory(), AutocryptOperations.getInstance(), openPgpProvider);
+                context, new OpenPgpApiFactory(logger), AutocryptOperations.getInstance(), openPgpProvider);
             retainCryptoHelperFragment.setData(messageCryptoHelper);
         }
         messageCryptoHelper.asyncStartOrResumeProcessingMessage(
-                localMessage, messageCryptoCallback, cachedDecryptionResult, !account.isOpenPgpHideSignOnly());
+            localMessage, messageCryptoCallback, cachedDecryptionResult, !account.isOpenPgpHideSignOnly());
     }
 
     private void startOrResumeSmimeCryptoOperation(String smimeProvider) {
@@ -425,14 +439,14 @@ public class MessageLoaderHelper {
 
     private void startOrResumeDecodeMessage() {
         LocalMessageExtractorLoader loader =
-                (LocalMessageExtractorLoader) loaderManager.<MessageViewInfo>getLoader(DECODE_MESSAGE_LOADER_ID);
+            (LocalMessageExtractorLoader) loaderManager.<MessageViewInfo>getLoader(DECODE_MESSAGE_LOADER_ID);
         boolean isLoaderStale = (loader == null) || !loader.isCreatedFor(localMessage, messageCryptoAnnotations);
 
         if (isLoaderStale) {
-            Log.d("Creating new decode message loader");
+            Log.d(TAG, "Creating new decode message loader");
             loaderManager.restartLoader(DECODE_MESSAGE_LOADER_ID, null, decodeMessageLoaderCallback);
         } else {
-            Log.d("Reusing decode message loader");
+            Log.d(TAG, "Reusing decode message loader");
             loaderManager.initLoader(DECODE_MESSAGE_LOADER_ID, null, decodeMessageLoaderCallback);
         }
     }
@@ -477,8 +491,13 @@ public class MessageLoaderHelper {
             if (id != DECODE_MESSAGE_LOADER_ID) {
                 throw new IllegalStateException("loader id must be message decoder id");
             }
-            return new LocalMessageExtractorLoader(context, localMessage, messageCryptoAnnotations,
-                    messageViewInfoExtractor);
+            return new LocalMessageExtractorLoader(
+                context,
+                accountManager,
+                localMessage,
+                messageCryptoAnnotations,
+                messageViewInfoExtractor
+            );
         }
 
         @Override
@@ -510,11 +529,11 @@ public class MessageLoaderHelper {
 
     private void startDownloadingMessageBody(boolean downloadComplete) {
         if (downloadComplete) {
-            MessagingController.getInstance(context).loadMessageRemote(
-                    account, messageReference.getFolderId(), messageReference.getUid(), downloadMessageListener);
+            MessagingController.getInstance().loadMessageRemote(
+                account.getId(), messageReference.getFolderId(), messageReference.getUid(), downloadMessageListener);
         } else {
-            MessagingController.getInstance(context).loadMessageRemotePartial(
-                    account, messageReference.getFolderId(), messageReference.getUid(), downloadMessageListener);
+            MessagingController.getInstance().loadMessageRemotePartial(
+                account.getId(), messageReference.getFolderId(), messageReference.getUid(), downloadMessageListener);
         }
     }
 
@@ -544,9 +563,9 @@ public class MessageLoaderHelper {
 
     MessagingListener downloadMessageListener = new SimpleMessagingListener() {
         @Override
-        public void loadMessageRemoteFinished(final LegacyAccountDto account, final long folderId, final String uid) {
+        public void loadMessageRemoteFinished(final AccountId accountId, final long folderId, final String uid) {
             handler.post(() -> {
-                if (!messageReference.equals(account.getUuid(), folderId, uid)) {
+                if (!messageReference.equals(accountId, folderId, uid)) {
                     return;
                 }
                 onMessageDownloadFinished();
@@ -554,7 +573,7 @@ public class MessageLoaderHelper {
         }
 
         @Override
-        public void loadMessageRemoteFailed(LegacyAccountDto account, long folderId, String uid, final Throwable t) {
+        public void loadMessageRemoteFailed(final AccountId accountId, long folderId, String uid, final Throwable t) {
             handler.post(new Runnable() {
                 @Override
                 public void run() {
@@ -569,9 +588,11 @@ public class MessageLoaderHelper {
 
     public interface MessageLoaderCallbacks {
         void onMessageDataLoadFinished(LocalMessage message);
+
         void onMessageDataLoadFailed();
 
         void onMessageViewInfoLoadFinished(MessageViewInfo messageViewInfo);
+
         void onMessageViewInfoLoadFailed(MessageViewInfo messageViewInfo);
 
         void setLoadingProgress(int current, int max);
@@ -579,6 +600,7 @@ public class MessageLoaderHelper {
         boolean startIntentSenderForMessageLoaderHelper(IntentSender intentSender, int requestCode);
 
         void onDownloadErrorMessageNotFound();
+
         void onDownloadErrorNetworkError();
     }
 

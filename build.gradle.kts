@@ -11,38 +11,38 @@ plugins {
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.jetbrains.compose) apply false
+    alias(libs.plugins.buildconfig) apply false
 
     id("thunderbird.dependency.check")
     id("net.thunderbird.gradle.plugin.quality.coverage")
     id("net.thunderbird.gradle.plugin.quality.spotless")
+    alias(libs.plugins.tb.featureflag.root)
 }
 
-allprojects {
-    tasks.withType<Test> {
-        testLogging {
-            exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
-            showCauses = true
-            showExceptions = true
-            showStackTraces = true
-        }
+featureFlag {
+    val dir = project.layout.projectDirectory
+    schema.set(dir.file("config/featureflag/thunderbird_mobile_featureflag.schema.json"))
+    catalog.set(dir.file("config/featureflag/thunderbird_mobile_featureflag.catalog.json"))
+}
+
+tasks.withType<Test>().configureEach {
+    testLogging {
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showCauses = true
+        showExceptions = true
+        showStackTraces = true
     }
 }
 
-tasks.register("testsOnCi") {
-    val skipTests = setOf("testReleaseUnitTest")
-
-    dependsOn(
-        subprojects
-            .filterNot { it.path == ":quality:konsist" } // Konsist tests should be run separately
-            .flatMap { it.tasks.withType(Test::class.java) }
-            .filterNot { it.name in skipTests },
-    )
-}
-
 tasks.register("buildCliTools") {
-    val cliToolsProjects = subprojects.filter { it.path.startsWith(":cli:") }
+    description = "Builds all CLI tools"
+    // Keep this list up to date with the CLI tools in the project. This is used by the CI to build all CLI tools.
     dependsOn(
-        cliToolsProjects.map { project -> project.tasks.named("build") },
+        ":cli:autodiscovery-cli:build",
+        ":cli:html-cleaner-cli:build",
+        ":cli:resource-mover-cli:build",
+        ":cli:translation-cli:build",
+        ":cli:weblate-cli:build",
     )
 }
 

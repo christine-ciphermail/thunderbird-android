@@ -23,16 +23,19 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.common.mail.Flag
-import net.thunderbird.core.logging.legacy.Log
 import net.thunderbird.protocols.imap.folder.attributeName
+
+private const val TAG = "RealImapFolder"
 
 internal class RealImapFolder(
     private val internalImapStore: InternalImapStore,
     private val connectionManager: ImapConnectionManager,
     override val serverId: String,
     private val folderNameCodec: FolderNameCodec,
+    private val logger: Logger,
 ) : ImapFolder {
     private var uidNext = -1L
     internal var connection: ImapConnection? = null
@@ -161,7 +164,7 @@ internal class RealImapFolder(
         } catch (ioe: IOException) {
             throw ioExceptionHandler(connection, ioe)
         } catch (me: MessagingException) {
-            Log.e(me, "Unable to open connection for %s", logId)
+            logger.error(tag = TAG, throwable = me) { "Unable to open connection for $logId" }
             throw me
         }
     }
@@ -198,7 +201,7 @@ internal class RealImapFolder(
         synchronized(this) {
             // If we are mid-search and we get a close request, we gotta trash the connection.
             if (inSearch && connection != null) {
-                Log.i("IMAP search was aborted, shutting down connection.")
+                logger.info(tag = TAG) { "IMAP search was aborted, shutting down connection." }
                 connection!!.close()
             } else {
                 connectionManager.releaseConnection(connection)
@@ -273,7 +276,7 @@ internal class RealImapFolder(
             val responses = connection.executeSimpleCommand(command)
             responses.any { ImapResponseParser.equalsIgnoreCase(it[0], Responses.OK) }
         } catch (e: NegativeImapResponseException) {
-            Log.e(e, "Unable to create folder %s for %s", serverId, logId)
+            logger.error(tag = TAG, throwable = e) { "Unable to create folder $serverId for $logId" }
             false
         } catch (ioe: IOException) {
             throw ioExceptionHandler(this.connection, ioe)
@@ -313,12 +316,12 @@ internal class RealImapFolder(
 
         return try {
             val imapResponses = connection!!.executeCommandWithIdSet(
-                Commands.UID_COPY,
-                escapedDestinationFolderName,
-                uids,
+                commandPrefix = Commands.UID_COPY,
+                commandSuffix = escapedDestinationFolderName,
+                ids = uids,
             )
 
-            UidCopyResponse.parse(imapResponses)?.uidMapping
+            UidCopyResponse.parse(imapResponses, logger)?.uidMapping
         } catch (ioe: IOException) {
             throw ioExceptionHandler(connection, ioe)
         }
@@ -349,12 +352,12 @@ internal class RealImapFolder(
 
         return try {
             val imapResponses = connection!!.executeCommandWithIdSet(
-                Commands.UID_MOVE,
-                escapedDestinationFolderName,
-                uids,
+                commandPrefix = Commands.UID_MOVE,
+                commandSuffix = escapedDestinationFolderName,
+                ids = uids,
             )
 
-            UidCopyResponse.parse(imapResponses, allowUntaggedResponse = true)?.uidMapping
+            UidCopyResponse.parse(imapResponses, logger, allowUntaggedResponse = true)?.uidMapping
         } catch (ioe: IOException) {
             throw ioExceptionHandler(connection, ioe)
         }
@@ -533,7 +536,11 @@ internal class RealImapFolder(
         val uidSet = mesgUids.map { it.toLong() }.toSet()
 
         try {
-            val imapResponses = connection!!.executeCommandWithIdSet("UID SEARCH UID", "", uidSet)
+            val imapResponses = connection!!.executeCommandWithIdSet(
+                commandPrefix = "UID SEARCH UID",
+                commandSuffix = "",
+                ids = uidSet,
+            )
 
             val searchResponse = SearchResponse.parse(imapResponses)
             return getMessages(searchResponse, null)
@@ -562,7 +569,8 @@ internal class RealImapFolder(
     }
 
     @Throws(MessagingException::class)
-    override fun fetch(
+    @Suppress("CyclomaticComplexMethod", "LongMethod", "NestedBlockDepth")
+    override suspend fun fetch(
         messages: List<ImapMessage>,
         fetchProfile: FetchProfile,
         listener: FetchListener?,
@@ -613,8 +621,8 @@ internal class RealImapFolder(
         var windowStart = 0
         val processedUids = mutableSetOf<String>()
         while (windowStart < messages.size) {
-            val windowEnd = min(windowStart + FETCH_WINDOW_SIZE, messages.size)
-            val uidWindow = uids.subList(windowStart, windowEnd)
+            val windowEnd = min(a = windowStart + FETCH_WINDOW_SIZE, b = messages.size)
+            val uidWindow = uids.subList(fromIndex = windowStart, toIndex = windowEnd)
 
             try {
                 val commaSeparatedUids = uidWindow.joinToString(",")
@@ -638,7 +646,7 @@ internal class RealImapFolder(
                         val message = messageMap[uid]
                         if (message == null) {
                             if (K9MailLib.isDebug()) {
-                                Log.d("Do not have message in messageMap for UID %s for %s", uid, logId)
+                                logger.debug(tag = TAG) { "Do not have message in messageMap for UID $uid for $logId" }
                             }
                             handleUntaggedResponse(response)
                             continue
@@ -711,7 +719,7 @@ internal class RealImapFolder(
                     val uid = fetchList.getKeyedString("UID")
                     if (message.uid != uid) {
                         if (K9MailLib.isDebug()) {
-                            Log.d("Did not ask for UID %s for %s", uid, logId)
+                            logger.debug(tag = TAG) { "Did not ask for UID $uid for $logId" }
                         }
                         handleUntaggedResponse(response)
                         continue
@@ -805,7 +813,7 @@ internal class RealImapFolder(
                     parseBodyStructure(bs, message, "TEXT")
                 } catch (e: MessagingException) {
                     if (K9MailLib.isDebug()) {
-                        Log.d(e, "Error handling message for %s", logId)
+                        logger.debug(tag = TAG, throwable = e) { "Error handling message for $logId" }
                     }
                     message.body = null
                 }
@@ -844,7 +852,7 @@ internal class RealImapFolder(
             if ("UIDNEXT".equals(key, ignoreCase = true)) {
                 uidNext = bracketed.getLong(1)
                 if (K9MailLib.isDebug()) {
-                    Log.d("Got UidNext = %s for %s", uidNext, logId)
+                    logger.debug(tag = TAG) { "Got UidNext = $uidNext for $logId" }
                 }
             }
         }
@@ -858,7 +866,7 @@ internal class RealImapFolder(
             if (ImapResponseParser.equalsIgnoreCase(response[1], "EXISTS")) {
                 messageCount = response.getNumber(0)
                 if (K9MailLib.isDebug()) {
-                    Log.d("Got untagged EXISTS with value %d for %s", messageCount, logId)
+                    logger.debug(tag = TAG) { "Got untagged EXISTS with value $messageCount for $logId" }
                 }
             }
 
@@ -867,7 +875,7 @@ internal class RealImapFolder(
             if (ImapResponseParser.equalsIgnoreCase(response[1], "EXPUNGE") && messageCount > 0) {
                 messageCount--
                 if (K9MailLib.isDebug()) {
-                    Log.d("Got untagged EXPUNGE with messageCount %d for %s", messageCount, logId)
+                    logger.debug(tag = TAG) { "Got untagged EXPUNGE with messageCount $messageCount for $logId" }
                 }
             }
         }
@@ -1081,7 +1089,7 @@ internal class RealImapFolder(
                 val messageId = extractMessageId(message)
                 val newUid = messageId?.let { getUidFromMessageId(it) }
                 if (K9MailLib.isDebug()) {
-                    Log.d("Got UID %s for message for %s", newUid, logId)
+                    logger.debug(tag = TAG) { "Got UID $newUid for message for $logId" }
                 }
 
                 newUid?.let {
@@ -1105,7 +1113,7 @@ internal class RealImapFolder(
     @Throws(MessagingException::class)
     override fun getUidFromMessageId(messageId: String): String? {
         if (K9MailLib.isDebug()) {
-            Log.d("Looking for UID for message with message-id %s for %s", messageId, logId)
+            logger.debug(tag = TAG) { "Looking for UID for message with message-id $messageId for $logId" }
         }
 
         val command = String.format("UID SEARCH HEADER MESSAGE-ID %s", ImapUtility.encodeString(messageId))
@@ -1168,11 +1176,15 @@ internal class RealImapFolder(
         try {
             if (connection!!.isUidPlusCapable) {
                 val longUids = uids.map { it.toLong() }.toSet()
-                connection!!.executeCommandWithIdSet(Commands.UID_EXPUNGE, "", longUids)
+                connection!!.executeCommandWithIdSet(
+                    commandPrefix = Commands.UID_EXPUNGE,
+                    commandSuffix = "",
+                    ids = longUids,
+                )
             } else if (fullExpungeFallback) {
                 executeSimpleCommand("EXPUNGE")
             } else {
-                Log.v("Server doesn't support expunging individual messages: %s", uids)
+                logger.verbose(tag = TAG) { "Server doesn't support expunging individual messages: $uids" }
             }
         } catch (ioe: IOException) {
             throw ioExceptionHandler(connection, ioe)
@@ -1227,7 +1239,7 @@ internal class RealImapFolder(
     }
 
     private fun ioExceptionHandler(connection: ImapConnection?, ioe: IOException): MessagingException {
-        Log.e(ioe, "IOException for %s", logId)
+        logger.error(tag = TAG, throwable = ioe) { "IOException for $logId" }
         connection?.close()
         close()
         return MessagingException("IO Error", ioe)

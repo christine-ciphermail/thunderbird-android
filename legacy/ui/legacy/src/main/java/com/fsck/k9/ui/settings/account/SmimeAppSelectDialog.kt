@@ -13,20 +13,23 @@ import android.widget.ImageView
 import androidx.fragment.app.DialogFragment
 import com.ciphermail.smime.api.util.SmimeApi
 import com.ciphermail.smime.api.util.SmimeServiceConnection
-import com.fsck.k9.Preferences
 import com.fsck.k9.ui.R
 import com.fsck.k9.ui.base.BaseActivity
 import com.fsck.k9.ui.base.ThemeType
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import net.thunderbird.core.android.account.LegacyAccountDto
-import net.thunderbird.core.logging.legacy.Log
+import net.thunderbird.core.android.account.LegacyAccount
+import net.thunderbird.core.android.account.LegacyAccountManager
+import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.legacy.logging.Log
+import org.koin.android.ext.android.inject
 
 /**
  * Provider-picker dialog hosted by an activity.
  *
  * Enumerates every package on the device that exposes an [com.ciphermail.smime.api.ISmimeService]
  * (matching the [SmimeApi.SERVICE_INTENT] action). The user's selection is persisted on the account
- * as [LegacyAccountDto.smimeProvider]. From then on, [SmimeServiceConnection] binds with an
+ * as [LegacyAccount.smimeProvider]. From then on, [SmimeServiceConnection] binds with an
  * explicit `setPackage()` so we never re-resolve by intent alone — a malicious app cannot
  * intercept the binding by declaring a higher priority filter.
  *
@@ -35,16 +38,15 @@ import net.thunderbird.core.logging.legacy.Log
  * `R.string.account_settings_smime_no_provider_title` instead of opening this picker.
  */
 class SmimeAppSelectDialog : BaseActivity(ThemeType.DIALOG) {
-    private lateinit var account: LegacyAccountDto
+    private val accountManager: LegacyAccountManager by inject()
+    private lateinit var accountId: AccountId
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val accountUuid = requireNotNull(intent.getStringExtra(EXTRA_ACCOUNT)) {
             "missing $EXTRA_ACCOUNT extra"
         }
-        account = requireNotNull(Preferences.getPreferences().getAccount(accountUuid)) {
-            "no such account: $accountUuid"
-        }
+        accountId = AccountIdFactory.of(accountUuid)
     }
 
     override fun onStart() {
@@ -53,7 +55,7 @@ class SmimeAppSelectDialog : BaseActivity(ThemeType.DIALOG) {
         when {
             smimeProviderPackages.isEmpty() -> finish()
             smimeProviderPackages.size == 1 -> {
-                Log.d("Only one S/MIME provider - just choosing that one!")
+                Log.d(TAG, "Only one S/MIME provider - just choosing that one!")
                 persistSmimeProviderSetting(smimeProviderPackages[0])
                 finish()
             }
@@ -79,9 +81,9 @@ class SmimeAppSelectDialog : BaseActivity(ThemeType.DIALOG) {
     }
 
     private fun persistSmimeProviderSetting(selectedPackage: String) {
-        account.smimeProvider = selectedPackage
-        account.smimeEnabled = true
-        Preferences.getPreferences().saveAccount(account)
+        accountManager.updateSync(accountId) { account ->
+            account.copy(smimeProvider = selectedPackage, smimeEnabled = true)
+        }
     }
 
     class SmimeAppSelectFragment : DialogFragment() {
@@ -150,14 +152,15 @@ class SmimeAppSelectDialog : BaseActivity(ThemeType.DIALOG) {
     }
 
     companion object {
+        private const val TAG = "SmimeAppSelectDialog"
         private const val EXTRA_ACCOUNT = "account"
         const val FRAG_SMIME_SELECT = "smime_select"
 
         /** Launch the picker for the given account. */
         @JvmStatic
-        fun startSmimeChooserActivity(context: Context, account: LegacyAccountDto) {
+        fun startSmimeChooserActivity(context: Context, account: LegacyAccount) {
             val intent = Intent(context, SmimeAppSelectDialog::class.java).apply {
-                putExtra(EXTRA_ACCOUNT, account.uuid)
+                putExtra(EXTRA_ACCOUNT, account.id.toString())
             }
             context.startActivity(intent)
         }

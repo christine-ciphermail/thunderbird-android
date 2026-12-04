@@ -1,14 +1,14 @@
 package net.thunderbird.feature.mail.message.list.ui.component.organism
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -28,14 +29,14 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.k9mail.core.ui.compose.designsystem.atom.Surface
-import app.k9mail.core.ui.compose.designsystem.atom.button.ButtonIcon
-import app.k9mail.core.ui.compose.designsystem.atom.button.ButtonIconDefaults
 import kotlinx.collections.immutable.ImmutableMap
-import net.thunderbird.core.ui.compose.designsystem.atom.icon.Icon
-import net.thunderbird.core.ui.compose.designsystem.atom.icon.Icons
-import net.thunderbird.core.ui.compose.theme2.MainTheme
-import net.thunderbird.core.ui.compose.theme2.contentColorFor
+import net.thunderbird.components.ui.bolt.atom.Surface
+import net.thunderbird.components.ui.bolt.atom.button.ButtonIcon
+import net.thunderbird.components.ui.bolt.atom.button.ButtonIconDefaults
+import net.thunderbird.components.ui.bolt.atom.icon.Icon
+import net.thunderbird.components.ui.bolt.atom.icon.Icons
+import net.thunderbird.components.ui.bolt.theme.BoltTheme
+import net.thunderbird.components.ui.bolt.theme.contentColorFor
 import net.thunderbird.feature.mail.message.list.ui.component.atom.FavouriteButtonIcon
 import net.thunderbird.feature.mail.message.list.ui.component.atom.MESSAGE_BADGE_SIZE
 import net.thunderbird.feature.mail.message.list.ui.component.atom.NewMessageBadge
@@ -113,14 +114,13 @@ internal fun MessageItem(
     Surface(
         modifier = modifier
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .borderBottom(width = 1.dp, color = MainTheme.colors.outlineVariant),
+            .borderBottom(width = 1.dp, color = BoltTheme.colors.outlineVariant),
         color = colors.containerColor,
         contentColor = colors.contentColor,
     ) {
         Row(
-            modifier = Modifier
-                .padding(contentPadding)
-                .height(IntrinsicSize.Min),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(contentPadding),
         ) {
             // Unread/New Indicator and Sender Avatar
             LeadingElements(
@@ -128,11 +128,11 @@ internal fun MessageItem(
                 configuration = configuration.leadingConfiguration,
                 onClick = onAvatarClick,
             )
-            Spacer(Modifier.width(MainTheme.spacings.default))
+            Spacer(Modifier.width(BoltTheme.spacings.default))
             // Message Content and Contents
             Column(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(MainTheme.spacings.half, Alignment.CenterVertically),
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half, Alignment.CenterVertically),
             ) {
                 AdaptiveMessageItemHeaderRow(configuration, receivedAt, firstLine)
                 MessageBodyContent(
@@ -141,13 +141,11 @@ internal fun MessageItem(
                     subject = secondaryLine,
                 )
             }
-            Spacer(Modifier.width(MainTheme.spacings.half))
+            Spacer(Modifier.width(BoltTheme.spacings.half))
             // Message controls and interaction items
             Column(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .widthIn(min = MainTheme.sizes.icon),
-                verticalArrangement = Arrangement.SpaceEvenly,
+                modifier = Modifier.widthIn(min = BoltTheme.sizes.icon),
+                verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 configuration.trailingConfiguration.elements.forEach { element ->
@@ -158,8 +156,8 @@ internal fun MessageItem(
                             modifier = Modifier.then(
                                 if (element.isFavouriteHidden) {
                                     Modifier.padding(
-                                        start = MainTheme.spacings.half,
-                                        end = MainTheme.spacings.default,
+                                        start = BoltTheme.spacings.half,
+                                        end = BoltTheme.spacings.default,
                                     )
                                 } else {
                                     Modifier
@@ -170,8 +168,8 @@ internal fun MessageItem(
                         is MessageItemTrailingElement.FavouriteIconButton -> FavouriteButtonIcon(
                             favourite = element.favourite,
                             onFavouriteChange = { onTrailingClick(element) },
-                            size = MainTheme.sizes.minTouchTarget,
-                            modifier = Modifier.height(MainTheme.sizes.minTouchTarget / 2),
+                            size = BoltTheme.sizes.minTouchTarget,
+                            modifier = Modifier.height(BoltTheme.sizes.minTouchTarget / 2),
                         )
                     }
                 }
@@ -205,33 +203,33 @@ private fun LeadingElements(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MainTheme.spacings.quarter),
-        modifier = modifier.fillMaxHeight(),
+        horizontalArrangement = Arrangement.spacedBy(BoltTheme.spacings.quarter),
+        modifier = modifier,
     ) {
         when (configuration.badgeStyle) {
             MessageBadgeStyle.New -> NewMessageBadge()
             MessageBadgeStyle.Unread -> UnreadMessageBadge()
             null -> Spacer(Modifier.width(MESSAGE_BADGE_SIZE.dp))
         }
-        AnimatedContent(targetState = selected) { selected ->
+        AnimatedContentOnChange(targetState = selected) { selected ->
             when {
                 selected -> ButtonIcon(
                     onClick = onClick,
                     imageVector = Icons.Outlined.Check,
                     colors = ButtonIconDefaults.buttonIconFilledColors(
-                        containerColor = MainTheme.colors.secondaryContainer,
-                        contentColor = contentColorFor(backgroundColor = MainTheme.colors.secondaryContainer),
+                        containerColor = BoltTheme.colors.secondaryContainer,
+                        contentColor = contentColorFor(backgroundColor = BoltTheme.colors.secondaryContainer),
                     ),
                     modifier = Modifier
-                        .size(MainTheme.sizes.iconAvatar)
-                        .padding(MainTheme.spacings.half),
+                        .size(BoltTheme.sizes.iconAvatar)
+                        .padding(BoltTheme.spacings.half),
                 )
 
                 configuration.avatar != null ->
                     MessageItemAvatarCircle(
                         avatar = configuration.avatar,
                         colors = MessageItemAvatarCircleDefaults.colorsFrom(
-                            configuration.avatarColor ?: MainTheme.colors.secondaryContainer,
+                            configuration.avatarColor ?: BoltTheme.colors.secondaryContainer,
                         ),
                         onClick = onClick,
                     )
@@ -239,5 +237,29 @@ private fun LeadingElements(
                 else -> Unit
             }
         }
+    }
+}
+
+/**
+ * Like [AnimatedContent], but only builds the animation machinery while [targetState] is changing.
+ *
+ * Creating an [AnimatedContent] for every row is costly when rows scroll in, and the animation only matters for the
+ * row whose state changes. Because of that, [content] is composed anew when an animation starts and again when it
+ * ends, and any state remembered inside it is reset; keep such state outside of [content].
+ */
+// Resetting content state when switching branches is intended (see above); movableContentOf would avoid it, but
+// adds per-row cost, which is what this function avoids.
+@Suppress("ContentSlotReused")
+@Composable
+private fun <T> AnimatedContentOnChange(
+    targetState: T,
+    content: @Composable (T) -> Unit,
+) {
+    val transitionState = remember { MutableTransitionState(targetState) }
+    transitionState.targetState = targetState
+    if (transitionState.isIdle && transitionState.currentState == targetState) {
+        content(targetState)
+    } else {
+        rememberTransition(transitionState).AnimatedContent { state -> content(state) }
     }
 }

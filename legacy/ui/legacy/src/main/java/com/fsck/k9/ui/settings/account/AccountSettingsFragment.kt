@@ -444,10 +444,11 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), ConfirmationDialogFr
 
     /**
      * Shows the S/MIME settings of the account as it is stored now. Call it again after every change: an account
-     * object is a snapshot and does not follow later changes.
+     * object is a snapshot and does not follow later changes. The account is read from the account manager and not
+     * with [getAccount], which returns the copy the view model loaded when the screen was opened.
      */
     private fun configureSmimePreferences() {
-        var account = getAccount()
+        var account = accountManager.findById(accountId) ?: return
 
         // S/MIME stays enabled even when the provider package is missing (so outgoing
         // mail is blocked at send time instead of being silently sent unencrypted).

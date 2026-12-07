@@ -36,6 +36,12 @@ public class SmimeSignatureResult implements Parcelable {
     public static final int RESULT_CERT_EXPIRED = 4;
     /** Signer certificate has been revoked. */
     public static final int RESULT_CERT_REVOKED = 5;
+    /**
+     * Valid signature with a trusted certificate, but the certificate is not for the sender of the
+     * message: none of its email addresses is the address given in
+     * {@code SmimeApi.EXTRA_SENDER_ADDRESS}. Someone else signed the message.
+     */
+    public static final int RESULT_VALID_SENDER_MISMATCH = 6;
 
     private final int result;
     /** Email address from the signer's certificate SubjectAltName / Subject CN. */

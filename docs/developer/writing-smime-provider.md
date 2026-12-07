@@ -125,6 +125,14 @@ provider must:
     or self-signed certs are `RESULT_VALID_UNTRUSTED`.
   - Expiry / revocation must be reported through their own codes, not
     masked as `INVALID_SIGNATURE`.
+  - The client sends the From address of the message in the optional
+    `EXTRA_SENDER_ADDRESS`. When it is present, a signature that would be
+    `RESULT_VALID_TRUSTED` but was made with a certificate that does not
+    contain that address **must** be reported as
+    `RESULT_VALID_SENDER_MISMATCH`: a valid signature by someone else says
+    nothing about the sender. Compare with every email address in the
+    certificate, ignoring case. A message with several signature layers is
+    from the sender when one valid layer matches.
 - **Failure modes:** If decryption fails because the user's keystore is
   locked, return `RESULT_CODE_USER_INTERACTION_REQUIRED` (see §4). Other
   failures return `RESULT_CODE_ERROR` with an appropriate `SmimeError`.

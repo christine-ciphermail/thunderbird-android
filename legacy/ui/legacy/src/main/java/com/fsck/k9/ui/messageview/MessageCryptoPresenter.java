@@ -143,6 +143,7 @@ public class MessageCryptoPresenter {
                 case SmimeSignatureResult.RESULT_INVALID_SIGNATURE:
                 case SmimeSignatureResult.RESULT_CERT_EXPIRED:
                 case SmimeSignatureResult.RESULT_CERT_REVOKED:
+                case SmimeSignatureResult.RESULT_VALID_SENDER_MISMATCH:
                     signedIconRes = R.drawable.status_lock_error;
                     signedColorAttr = R.attr.openpgp_grey;
                     break;

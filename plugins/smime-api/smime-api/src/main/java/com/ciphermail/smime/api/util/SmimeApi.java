@@ -64,6 +64,8 @@ public class SmimeApi {
      * Input stream:  raw bytes of the MIME part (application/pkcs7-mime or multipart/signed).
      * Output stream: decrypted/verified MIME content.
      *
+     * Optional extras: EXTRA_SENDER_ADDRESS (the From address of the message; the signer is
+     *                  compared with it).
      * Returned extras: RESULT_DECRYPTION, RESULT_SIGNATURE (both Parcelable).
      */
     public static final String ACTION_DECRYPT_VERIFY =
@@ -125,6 +127,15 @@ public class SmimeApi {
      * Optional; when absent the service falls back to its configured default identity.
      */
     public static final String EXTRA_FROM = "from";
+
+    /**
+     * String — the sender (From) email address of the message that is verified (for
+     * DECRYPT_VERIFY). With it, a signature that is valid and trusted but made with a certificate
+     * that does not contain this address is reported as
+     * {@code SmimeSignatureResult.RESULT_VALID_SENDER_MISMATCH}. Optional; when absent the signer
+     * is not compared with the sender.
+     */
+    public static final String EXTRA_SENDER_ADDRESS = "sender_address";
 
     // -------------------------------------------------------------------------
     // Result codes

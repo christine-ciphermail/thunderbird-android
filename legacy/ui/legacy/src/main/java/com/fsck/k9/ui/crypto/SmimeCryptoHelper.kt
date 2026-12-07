@@ -115,6 +115,10 @@ class SmimeCryptoHelper(context: Context, private val smimeProvider: String) {
         val api = SmimeApi(service)
         val decryptIntent = Intent(SmimeApi.ACTION_DECRYPT_VERIFY).apply {
             putExtra(SmimeApi.EXTRA_API_VERSION, SmimeApi.API_VERSION)
+            // The provider compares the signer with the sender, as for OpenPGP
+            currentMessage?.from?.firstOrNull()?.address?.let { senderAddress ->
+                putExtra(SmimeApi.EXTRA_SENDER_ADDRESS, senderAddress)
+            }
         }
 
         val messageBytes = try {

@@ -378,6 +378,7 @@ enum class MessageCryptoDisplayStatus(
                 SmimeSignatureResult.RESULT_INVALID_SIGNATURE -> ENCRYPTED_SIGN_ERROR
                 SmimeSignatureResult.RESULT_CERT_EXPIRED -> ENCRYPTED_SIGN_EXPIRED
                 SmimeSignatureResult.RESULT_CERT_REVOKED -> ENCRYPTED_SIGN_REVOKED
+                SmimeSignatureResult.RESULT_VALID_SENDER_MISMATCH -> ENCRYPTED_SIGN_MISMATCH
                 else -> ENCRYPTED_SIGN_ERROR
             }
         }
@@ -399,6 +400,7 @@ enum class MessageCryptoDisplayStatus(
                 SmimeSignatureResult.RESULT_INVALID_SIGNATURE -> UNENCRYPTED_SIGN_ERROR
                 SmimeSignatureResult.RESULT_CERT_EXPIRED -> UNENCRYPTED_SIGN_EXPIRED
                 SmimeSignatureResult.RESULT_CERT_REVOKED -> UNENCRYPTED_SIGN_REVOKED
+                SmimeSignatureResult.RESULT_VALID_SENDER_MISMATCH -> UNENCRYPTED_SIGN_MISMATCH
                 else -> UNENCRYPTED_SIGN_ERROR
             }
         }

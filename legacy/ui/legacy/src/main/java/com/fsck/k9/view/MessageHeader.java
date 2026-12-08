@@ -15,6 +15,7 @@ import android.widget.Toast;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.appcompat.widget.TooltipCompat;
 import app.k9mail.core.ui.legacy.designsystem.atom.icon.Icons;
@@ -127,6 +128,8 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
         TooltipCompat.setTooltipText(menuOverflowView, menuOverflowDescription);
 
         findViewById(R.id.participants_container).setOnClickListener(this);
+        // The tooltip makes the icon take the touch, so it has to pass a tap on like the area around it
+        smimeSignedIcon.setOnClickListener(this);
 
         attachmentSummaryContainer = findViewById(R.id.attachment_summary_container);
         attachmentSummaryContainer.setOnClickListener(this);
@@ -144,7 +147,7 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
             performPrimaryReplyAction();
         } else if (id == R.id.menu_overflow) {
             showOverflowMenu(view);
-        } else if (id == R.id.participants_container) {
+        } else if (id == R.id.participants_container || id == R.id.smime_signed_icon) {
             messageHeaderClickListener.onParticipantsContainerClick();
         } else if (id == R.id.view_all_attachments || id == R.id.attachment_summary_container) {
             messageHeaderClickListener.onViewAllAttachmentsClick();
@@ -359,20 +362,26 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
 
     /**
      * Show the S/MIME-specific header indicators: a separate "encrypted" icon and "signed"
-     * icon (the latter coloured by trust), plus an optional "open in CipherMail" action.
-     * Used instead of the single combined badge for S/MIME messages.
+     * icon (icon and colour say what the check of the signature found), plus an optional
+     * "open in CipherMail" action. Used instead of the single combined badge for S/MIME messages.
      *
-     * @param signedIconRes drawable for the signature icon, or 0 to hide it
+     * @param signatureIndicator what to show for the signature, or null to hide the icon
      */
-    public void setSmimeCryptoStatus(boolean encrypted, int signedIconRes, int signedColorAttr,
+    public void setSmimeCryptoStatus(boolean encrypted, @Nullable SmimeSignatureIndicator signatureIndicator,
             boolean showOpenInProvider) {
         cryptoStatusIcon.setVisibility(View.GONE);
 
         smimeEncryptedIcon.setVisibility(encrypted ? View.VISIBLE : View.GONE);
 
-        if (signedIconRes != 0) {
-            smimeSignedIcon.setImageResource(signedIconRes);
-            smimeSignedIcon.setColorFilter(ThemeUtils.getStyledColor(getContext(), signedColorAttr));
+        if (signatureIndicator != null) {
+            String description = getContext().getString(signatureIndicator.getDescriptionRes());
+
+            smimeSignedIcon.setImageResource(signatureIndicator.getIconRes());
+            smimeSignedIcon.setColorFilter(
+                ThemeUtils.getStyledColor(getContext(), signatureIndicator.getColorAttr()));
+            smimeSignedIcon.setContentDescription(description);
+            // A long press shows what the icon means
+            TooltipCompat.setTooltipText(smimeSignedIcon, description);
             smimeSignedIcon.setVisibility(View.VISIBLE);
         } else {
             smimeSignedIcon.setVisibility(View.GONE);
@@ -380,7 +389,7 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
 
         openInCipherMailIcon.setVisibility(showOpenInProvider ? View.VISIBLE : View.GONE);
 
-        boolean anyVisible = encrypted || signedIconRes != 0 || showOpenInProvider;
+        boolean anyVisible = encrypted || signatureIndicator != null || showOpenInProvider;
         cryptoStatusBar.setVisibility(anyVisible ? View.VISIBLE : View.GONE);
     }
 

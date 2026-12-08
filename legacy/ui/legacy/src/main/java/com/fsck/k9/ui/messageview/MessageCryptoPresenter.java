@@ -19,9 +19,9 @@ import com.ciphermail.smime.api.SmimeSignatureResult;
 import com.ciphermail.smime.api.util.SmimeApi;
 import com.fsck.k9.mailstore.CryptoResultAnnotation;
 import com.fsck.k9.mailstore.MessageViewInfo;
-import com.fsck.k9.ui.R;
 import com.fsck.k9.view.MessageCryptoDisplayStatus;
 import com.fsck.k9.view.MessageHeader;
+import com.fsck.k9.view.SmimeSignatureIndicator;
 import net.thunderbird.core.android.account.LegacyAccount;
 import net.thunderbird.legacy.logging.Log;
 
@@ -127,35 +127,12 @@ public class MessageCryptoPresenter {
         boolean encrypted = decryptionResult != null
                 && decryptionResult.getResult() == SmimeDecryptionResult.RESULT_ENCRYPTED;
 
-        int signedIconRes = 0;
-        int signedColorAttr = 0;
-        if (signatureResult != null) {
-            switch (signatureResult.getResult()) {
-                case SmimeSignatureResult.RESULT_VALID_TRUSTED:
-                    signedIconRes = R.drawable.status_signature_dots_3;
-                    signedColorAttr = R.attr.openpgp_green;
-                    break;
-                case SmimeSignatureResult.RESULT_VALID_UNTRUSTED:
-                case SmimeSignatureResult.RESULT_CERT_MISSING:
-                    signedIconRes = R.drawable.status_signature_dots_3;
-                    signedColorAttr = R.attr.openpgp_orange;
-                    break;
-                case SmimeSignatureResult.RESULT_INVALID_SIGNATURE:
-                case SmimeSignatureResult.RESULT_CERT_EXPIRED:
-                case SmimeSignatureResult.RESULT_CERT_REVOKED:
-                case SmimeSignatureResult.RESULT_VALID_SENDER_MISMATCH:
-                    signedIconRes = R.drawable.status_lock_error;
-                    signedColorAttr = R.attr.openpgp_grey;
-                    break;
-                default: // RESULT_NO_SIGNATURE and anything else: no signature icon
-                    break;
-            }
-        }
+        SmimeSignatureIndicator signatureIndicator = SmimeSignatureIndicator.fromSignatureResult(signatureResult);
 
         String providerPackage = resolveSmimeProviderPackage(messageView.getContext(), account);
 
         MessageHeader header = messageView.getMessageHeaderView();
-        header.setSmimeCryptoStatus(encrypted, signedIconRes, signedColorAttr, providerPackage != null);
+        header.setSmimeCryptoStatus(encrypted, signatureIndicator, providerPackage != null);
         if (providerPackage != null) {
             header.setOpenInSmimeProviderClickListener(
                     v -> messageCryptoMvpView.onClickOpenMessageInSmimeProvider(providerPackage));

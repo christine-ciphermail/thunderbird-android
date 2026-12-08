@@ -571,6 +571,13 @@
     <string name="account_settings_smime_no_provider_msg">No S/MIME provider app is installed. Please install CipherMail to enable S/MIME support.</string>
     <string name="smime_open_in_provider_action">Open in CipherMail</string>
     <string name="smime_open_in_provider_failed">Couldn\'t open the message in CipherMail.</string>
+    <string name="smime_signature_trusted">Signed, the certificate is trusted</string>
+    <string name="smime_signature_untrusted">Signed, but the certificate isn\'t trusted</string>
+    <string name="smime_signature_certificate_missing">Signed, but the certificate of the signer wasn\'t found</string>
+    <string name="smime_signature_certificate_expired">Signed, but the certificate has expired</string>
+    <string name="smime_signature_certificate_revoked">Signed, but the certificate was revoked</string>
+    <string name="smime_signature_sender_mismatch">Signed by someone other than the sender</string>
+    <string name="smime_signature_invalid">The signature isn\'t correct</string>
     <string name="smime_crypto_bar_label">S/MIME</string>
     <string name="smime_sign_checkbox_label">Sign</string>
     <string name="smime_encrypt_checkbox_label">Encrypt</string>

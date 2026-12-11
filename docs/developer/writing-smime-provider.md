@@ -178,13 +178,6 @@ provider must:
   it, or transmit it off-device. This is the IPC boundary at which the user
   is implicitly trusting your provider.
 
-### `ACTION_IMPORT_CERTIFICATE`
-
-- **Streams:** Input = DER- or PEM-encoded certificate bytes.
-- **Behaviour:** Import into the provider's certificate store. Duplicates
-  should be deduplicated, not error.
-- **No result Parcelables required**, only `RESULT_CODE`.
-
 ## 4. The user-interaction handshake
 
 When an operation needs user input (locked keystore, missing consent), do

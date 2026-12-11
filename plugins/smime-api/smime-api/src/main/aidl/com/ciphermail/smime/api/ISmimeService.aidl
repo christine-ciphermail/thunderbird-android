@@ -1,3 +1,18 @@
+/*
+ * Copyright (c) Ciphermail B.V.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.ciphermail.smime.api;
 
 /**
@@ -7,7 +22,7 @@ package com.ciphermail.smime.api;
  * Bulk data (message bytes) streams through ParcelFileDescriptor pipes so that
  * large messages never cross the IPC boundary as in-memory byte arrays.
  *
- * Callers (e.g. Thunderbird):
+ * Callers (mail apps):
  *   1. Call createOutputPipe(pipeId) to get the write end of the output pipe.
  *   2. Call execute(intent, inputPipe, pipeId) with the action Intent and the
  *      read end of the input pipe.

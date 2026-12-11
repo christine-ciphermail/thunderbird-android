@@ -39,12 +39,12 @@ Specifically:
 
 - A new module `plugins/smime-api/smime-api/` defines the AIDL service contract and its Parcelable result types.
   It mirrors `plugins/openpgp-api-lib/openpgp-api/` in layout and licensing (Apache 2.0).
-- The reference provider is **CipherMail** (`com.ciphermail.android`), an existing standalone Android app maintained
+- The reference provider is **CipherMail** (`com.ciphermail.android.application`), an existing standalone Android app maintained
   in a separate repository, which adds an `SmimeService` bound service implementing `ISmimeService`.
 - Thunderbird discovers providers at runtime via an `<intent-filter>` query for `com.ciphermail.smime.api.ISmimeService`.
   When more than one provider is installed, `SmimeAppSelectDialog` lets the user choose.
-- The service contract exposes five actions: `CHECK_PERMISSION`, `DECRYPT_VERIFY`, `SIGN_AND_ENCRYPT`,
-  `GET_CERTIFICATES`, `IMPORT_CERTIFICATE`. Bulk MIME data streams through `ParcelFileDescriptor` pipes rather than
+- The service contract exposes four actions: `CHECK_PERMISSION`, `DECRYPT_VERIFY`, `SIGN_AND_ENCRYPT`,
+  `GET_CERTIFICATES`. Bulk MIME data streams through `ParcelFileDescriptor` pipes rather than
   Intent extras, keeping Binder transactions small.
 - Cross-process user interaction (e.g. keystore-passphrase entry) follows the same `RESULT_CODE_USER_INTERACTION_REQUIRED`
   + `PendingIntent` pattern OpenKeychain already uses. The provider's passphrase dialog runs in the provider's process;

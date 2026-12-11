@@ -1,1 +1,15 @@
-<manifest />
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        From Android 11 an app only sees other apps it declares an interest in. This entry is merged into the
+        manifest of every app that uses the library, so that it can find the installed S/MIME providers and
+        bind to one of them.
+    -->
+    <queries>
+        <intent>
+            <action android:name="com.ciphermail.smime.api.ISmimeService" />
+        </intent>
+    </queries>
+
+</manifest>

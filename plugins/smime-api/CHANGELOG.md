@@ -15,7 +15,6 @@ Actions:
   * `ACTION_SIGN_AND_ENCRYPT` — sign and/or encrypt an outgoing MIME message.
   * `ACTION_GET_CERTIFICATES` — query certificate availability for one or more
     recipient email addresses (used to drive compose-screen lock icons).
-  * `ACTION_IMPORT_CERTIFICATE` — import a DER- or PEM-encoded certificate.
 
 Request extras:
   * `EXTRA_API_VERSION` (int, required)

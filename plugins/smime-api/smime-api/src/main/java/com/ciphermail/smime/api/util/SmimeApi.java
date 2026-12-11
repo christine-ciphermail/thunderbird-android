@@ -1,3 +1,21 @@
+/*
+ * Copyright (c) Ciphermail B.V.
+ *
+ * Based on OpenPgpApi of the OpenPGP API library,
+ * Copyright (C) 2014-2015 Dominik Schürmann <dominik@dominikschuermann.de>
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.ciphermail.smime.api.util;
 
 import android.content.Intent;
@@ -20,7 +38,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * Usage pattern (mirrors OpenPgpApi):
  *
- *   SmimeApi api = new SmimeApi(context, boundService);
+ *   SmimeApi api = new SmimeApi(boundService);
  *
  *   Intent request = new Intent(SmimeApi.ACTION_DECRYPT_VERIFY);
  *   request.putExtra(SmimeApi.EXTRA_API_VERSION, SmimeApi.API_VERSION);
@@ -40,7 +58,7 @@ public class SmimeApi {
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
     // -------------------------------------------------------------------------
-    // Service binding intent action — used to bind to CipherMail's service
+    // Service binding intent action — used to find the providers and to bind to one
     // -------------------------------------------------------------------------
     public static final String SERVICE_INTENT = "com.ciphermail.smime.api.ISmimeService";
 
@@ -61,8 +79,8 @@ public class SmimeApi {
     /**
      * Decrypt and/or verify an S/MIME message part.
      *
-     * Input stream:  raw bytes of the MIME part (application/pkcs7-mime or multipart/signed).
-     * Output stream: decrypted/verified MIME content.
+     * Input stream:  the complete message as it was received (headers included), not a single part.
+     * Output stream: the readable MIME message, without the S/MIME layers.
      *
      * Optional extras: EXTRA_SENDER_ADDRESS (the From address of the message; the signer is
      *                  compared with it).
@@ -95,15 +113,6 @@ public class SmimeApi {
      */
     public static final String ACTION_GET_CERTIFICATES =
             "com.ciphermail.smime.api.action.GET_CERTIFICATES";
-
-    /**
-     * Import a certificate from a byte stream (DER or PEM encoded).
-     *
-     * Input stream:  certificate bytes.
-     * No output stream produced.
-     */
-    public static final String ACTION_IMPORT_CERTIFICATE =
-            "com.ciphermail.smime.api.action.IMPORT_CERTIFICATE";
 
     // -------------------------------------------------------------------------
     // Request extras

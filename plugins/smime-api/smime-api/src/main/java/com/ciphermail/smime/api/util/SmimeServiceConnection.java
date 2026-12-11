@@ -1,3 +1,21 @@
+/*
+ * Copyright (c) Ciphermail B.V.
+ *
+ * Based on OpenPgpServiceConnection of the OpenPGP API library,
+ * Copyright (C) 2014-2015 Dominik Schürmann <dominik@dominikschuermann.de>
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.ciphermail.smime.api.util;
 
 import android.content.ComponentName;
@@ -9,9 +27,9 @@ import android.os.IBinder;
 import com.ciphermail.smime.api.ISmimeService;
 
 /**
- * Manages binding to the CipherMail S/MIME service.
- * Mirrors OpenPgpServiceConnection so Thunderbird's integration layer can
- * follow the same lifecycle pattern for both crypto providers.
+ * Manages binding to the service of an S/MIME provider.
+ * Mirrors OpenPgpServiceConnection of the OpenPGP API, so that a mail app can
+ * follow the same lifecycle pattern for both kinds of provider.
  */
 public class SmimeServiceConnection {
 
@@ -37,9 +55,8 @@ public class SmimeServiceConnection {
 
     /**
      * @param context             Any context; the application context is kept internally.
-     * @param providerPackageName Package id of the S/MIME provider (e.g.
-     *                            {@code "com.ciphermail.android"} or
-     *                            {@code "com.ciphermail.android.debug"}).
+     * @param providerPackageName Package name of the S/MIME provider the user chose (for Ciphermail for
+     *                            Android {@code "com.ciphermail.android.application"}).
      * @param onBoundListener     Optional bind-result callback.
      */
     public SmimeServiceConnection(Context context, String providerPackageName, OnBound onBoundListener) {

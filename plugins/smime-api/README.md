@@ -154,7 +154,6 @@ protected void onActivityResult(int requestCode, int resultCode, Intent data) {
 | `ACTION_DECRYPT_VERIFY`      | encrypted MIME bytes     | decrypted MIME     | `RESULT_DECRYPTION`, `RESULT_SIGNATURE`  |
 | `ACTION_SIGN_AND_ENCRYPT`    | plain MIME bytes         | wrapped S/MIME     | (uses output stream only)                |
 | `ACTION_GET_CERTIFICATES`    | —                        | —                  | `RESULT_CERTIFICATES`                    |
-| `ACTION_IMPORT_CERTIFICATE`  | DER- or PEM-encoded cert | —                  | (uses RESULT_CODE only)                  |
 
 ### Tips
 
